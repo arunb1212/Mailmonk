@@ -100,7 +100,7 @@ before(async () => {
 		SHARED_DOMAIN: "",
 		ALLOWED_EMAILS: ALLOWED,
 		ADMIN_EMAILS: "admin@example.com",
-		EMAIL_FROM: "MailCheap <login@mail.example.com>",
+		EMAIL_FROM: "MailMonk <login@mail.example.com>",
 		GOOGLE_CLIENT_ID: "google-client",
 		GOOGLE_CLIENT_SECRET: "google-secret",
 		QSTASH_CURRENT_SIGNING_KEY: "sig-current",
@@ -333,8 +333,8 @@ describe("sign-in allowlist", () => {
 });
 
 describe("public pages", () => {
-	test("/ is the dashboard, or sign-in without a session; the docs and what search engines read open without one", async () => {
-		assert.deepEqual(outcome(await visit("/")), { status: 307, location: "http://localhost:3000/signin" });
+	test("/ is the dashboard, or the landing page without a session; the docs and what search engines read open without one", async () => {
+		assert.deepEqual(outcome(await visit("/")), { rewrite: "/landing" });
 		const user = await signIn("pages@team.example.org");
 		assert.deepEqual(outcome(await visit("/", { cookie: cookieOf(user) })), { next: true });
 		for (const path of ["/signin", "/docs", "/docs/mcp", "/help", "/help/sending", "/llms.txt", "/sitemap.xml", "/robots.txt", "/opengraph-image-12o0cb", "/api/health"]) {

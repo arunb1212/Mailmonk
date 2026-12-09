@@ -5,8 +5,9 @@ import { redirect } from "next/navigation";
 import { findUserByEmail } from "@/lib/accounts";
 import { notifyActivity } from "@/lib/alerts";
 import { SIGNIN_NOT_ALLOWED_MESSAGE, SIGNUP_ERRORS, getAuth, getAuthCallContext, getSignupError, isGoogleEnabled, sendSigninCodeEmail } from "@/lib/auth";
+import { isEmailAllowedWithDb } from "@/lib/allowlist";
 import { isBotRequest } from "@/lib/bot-check";
-import { isCloud, isEmailAllowed } from "@/lib/config";
+import { isCloud } from "@/lib/config";
 import { getDomainLists } from "@/lib/domain-lists";
 import { classifyDomain } from "@/lib/domain-reputation";
 import { getCanonicalEmail } from "@/lib/email-aliases";
@@ -27,7 +28,7 @@ const DAILY_CODES_PER_EMAIL = { name: "signin-code-email-day", limit: 10, window
 const CHECKS_PER_IP = { name: "signin-check-ip", limit: 30, window: "15 m" };
 const CODE_PATTERN = /^\d{6}$/;
 const CODE_FAILED_MESSAGE = "Couldn't send the code. Try again in a minute.";
-const OAUTH_EXPIRED_MESSAGE = "This sign-in link expired. Go back to the app and connect MailCheap again.";
+const OAUTH_EXPIRED_MESSAGE = "This sign-in link expired. Go back to the app and connect MailMonk again.";
 
 // The allowlist and the address's checks come after the rate limits, so the form can't be used to test addresses
 // quickly.
@@ -46,7 +47,7 @@ export async function sendSigninCode(_state, formData) {
 	if ((await isRateLimited({ ...DAILY_CODES_PER_IP, key: ip })) || (await isRateLimited({ ...DAILY_CODES_PER_EMAIL, key: inbox }))) {
 		return { error: "Too many codes today. Try again tomorrow." };
 	}
-	if (!isEmailAllowed(email)) return { error: SIGNIN_NOT_ALLOWED_MESSAGE };
+	if (!(await isEmailAllowedWithDb(email))) return { error: SIGNIN_NOT_ALLOWED_MESSAGE };
 	// From an invitation's link, only the address it went to joins: the form keeps it.
 	const invitation = await findInvitation(String(formData.get("invitation") ?? ""));
 	if (invitation && !isSameInbox(email, invitation.member.email)) return { error: "Sign in with the address your invitation went to" };
@@ -61,7 +62,7 @@ export async function sendSigninCode(_state, formData) {
 	return { email };
 }
 
-// MailCheap Cloud takes anyone, and codes that bounce cost the reputation every later code goes out on; a self-hosted
+// MailMonk Cloud takes anyone, and codes that bounce cost the reputation every later code goes out on; a self-hosted
 // server's allowlist already decides who gets one. value: what the email field shows again, to fix.
 async function getAddressProblem(email) {
 	const suggestion = getEmailSuggestion(email);
@@ -87,7 +88,7 @@ export async function verifySigninCode(_state, formData) {
 	if (await isRateLimited({ ...CHECKS_PER_IP, key: getClientIp(requestHeaders) })) {
 		return { email, error: "Too many tries. Try again in 15 minutes." };
 	}
-	if (!isEmailAllowed(email)) return { email, error: SIGNIN_NOT_ALLOWED_MESSAGE };
+	if (!(await isEmailAllowedWithDb(email))) return { email, error: SIGNIN_NOT_ALLOWED_MESSAGE };
 	const oauthQuery = readOAuthQueryField(formData.get("oauth_query"));
 	const token = String(formData.get("invitation") ?? "");
 	const found = oauthQuery ? null : await findInvitation(token);

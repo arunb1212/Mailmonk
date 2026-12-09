@@ -1,4 +1,3 @@
-import { cookies } from "next/headers";
 import { Suspense } from "react";
 import BannerBlocked from "@/components/BannerBlocked";
 import BannerPlan from "@/components/BannerPlan";
@@ -6,7 +5,8 @@ import ButtonNotifications from "@/components/ButtonNotifications";
 import MenuUser from "@/components/MenuUser";
 import NavMobile from "@/components/NavMobile";
 import NavNewsletter from "@/components/NavNewsletter";
-import NavSidebar from "@/components/NavSidebar";
+import NavSideRail from "@/components/NavSideRail";
+import NavTopBar from "@/components/NavTopBar";
 import PanelGetStarted from "@/components/PanelGetStarted";
 import PanelInboxCheck from "@/components/PanelInboxCheck";
 import ProviderNotifications from "@/components/ProviderNotifications";
@@ -21,7 +21,6 @@ import { gravatarHash } from "@/lib/gravatar";
 import { getRecommendedPlanId } from "@/lib/onboarding";
 import { PLANS } from "@/lib/plans";
 import { getPricing } from "@/lib/pricing";
-import { SIDEBAR_COLLAPSED, SIDEBAR_COOKIE } from "@/lib/sidebar";
 import { siteExtensions } from "@/lib/site-extensions";
 import { findPlansOnSale } from "@/lib/stripe";
 import { OWNER_ROLE } from "@/lib/team-rules";
@@ -31,60 +30,55 @@ import { OWNER_ROLE } from "@/lib/team-rules";
 // block, the setup panels, what's new) stays out.
 export default async function LayoutDashboard({ user, account, ownAccount = account, role = OWNER_ROLE, isAdmin, children }) {
 	const isTeam = role !== OWNER_ROLE;
-	// The team never sees plans: the owner picks them. Only an account without a plan sees them here, in the paywall and
-	// the banner, so only then is Stripe read. The bell's first page is the one its server action answers; one that fails
-	// leaves it empty until its next look.
 	const hasPlan = isTeam || hasActiveSubscription(account);
 	const [plans, notifications] = await Promise.all([
 		hasPlan ? PLANS : findPlansOnSale(),
 		runAction("list_notifications", { account: ownAccount, user, via: "dashboard" }).catch(() => null),
 	]);
-	const isSidebarCollapsed = (await cookies()).get(SIDEBAR_COOKIE)?.value === SIDEBAR_COLLAPSED;
-	const menu = (
-		<MenuUser
-			name={user.name}
-			email={user.email}
-			image={user.image}
-			gravatarHash={gravatarHash(user.email)}
-			status={getSendingStatus(isTeam ? ownAccount : account)}
-			hasBilling={isCloud()}
-			items={isCloud() && MenuItems ? <MenuItems /> : null}
-		/>
-	);
+	const menuProps = {
+		name: user.name,
+		email: user.email,
+		image: user.image,
+		gravatarHash: gravatarHash(user.email),
+		status: getSendingStatus(isTeam ? ownAccount : account),
+		hasBilling: isCloud(),
+		items: isCloud() && MenuItems ? <MenuItems /> : null,
+	};
 
 	return (
 		<ProviderPaywall hasPlan={hasPlan} pricing={getPricing(getRecommendedPlanId(account, plans), plans)}>
 			<ProviderTeamRole role={role}>
 				<ProviderNotifications initial={notifications} supportChatPath={siteExtensions.supportChatPath}>
 					{!isTeam && (isBlocked(account) ? <BannerBlocked account={account} /> : isCloud() && !hasPlan && <BannerPlan account={account} plans={plans} />)}
-					<div className="flex min-h-[calc(100dvh-var(--plan-bar-height))] flex-col md:flex-row">
-						<NavSidebar
-							isCollapsed={isSidebarCollapsed}
+					<div className="flex min-h-[calc(100dvh-var(--plan-bar-height))] flex-col">
+						<NavTopBar
 							isAdmin={isAdmin}
 							role={role}
 							switcher={
-								<Suspense fallback={<Skeleton className="h-11 rounded-xl" />}>
+								<Suspense fallback={<Skeleton className="h-10 w-44 rounded-full" />}>
 									<NavNewsletter />
 								</Suspense>
 							}
-							notifications={<ButtonNotifications variant="sidebar" />}
-							footer={menu}
+							notifications={<ButtonNotifications variant="header" />}
+							userMenu={<MenuUser {...menuProps} variant="pill" />}
 						/>
 						<NavMobile
 							isAdmin={isAdmin}
 							role={role}
 							switcher={
-								<Suspense fallback={<Skeleton className="h-8 w-32 rounded-lg" />}>
+								<Suspense fallback={<Skeleton className="h-9 w-32 rounded-full" />}>
 									<NavNewsletter isCompact />
 								</Suspense>
 							}
 							notifications={<ButtonNotifications variant="header" />}
-							footer={menu}
+							footer={<MenuUser {...menuProps} />}
 						/>
-						<main className="min-w-0 flex-1">
-							{/* The campaign editor takes the whole width: its top bar runs across it, and it centers its own column. */}
-							<div className="mx-auto w-full max-w-6xl px-4 py-6 has-[[data-campaign-steps]]:max-w-none md:px-10 md:py-10">{children}</div>
-						</main>
+						<div className="mx-auto flex w-full max-w-[90rem] flex-1 gap-5 px-4 pt-4 pb-10 has-[[data-campaign-steps]]:max-w-none has-[[data-campaign-steps]]:px-0 has-[[data-campaign-steps]]:py-0 has-[[data-automation-canvas]]:max-w-none has-[[data-automation-canvas]]:px-0 has-[[data-automation-canvas]]:py-0 md:px-6 lg:px-7">
+							<NavSideRail isAdmin={isAdmin} role={role} />
+							<main className="min-w-0 flex-1">
+								<div className="mx-auto w-full max-w-[82rem] has-[[data-campaign-steps]]:max-w-none has-[[data-automation-canvas]]:max-w-none">{children}</div>
+							</main>
+						</div>
 					</div>
 				</ProviderNotifications>
 			</ProviderTeamRole>

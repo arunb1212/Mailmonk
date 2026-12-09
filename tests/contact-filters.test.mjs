@@ -297,7 +297,7 @@ describe("the contacts and segments pages", () => {
 		assert.match(html, /<h1[^>]*>From the form<\/h1>/);
 		assert.match(
 			html,
-			/<a href="\/contacts\/segments" aria-label="Back"[^>]*>[\s\S]*?<\/a><span[^>]*><a href="\/contacts\/segments"[^>]*>Segments<\/a><span aria-hidden="true"[^>]*>\/<\/span><\/span><h1/,
+			/<a href="\/contacts\/segments" aria-label="Back"[^>]*>[\s\S]*?<\/a>[\s\S]*?<span[^>]*><a href="\/contacts\/segments"[^>]*>Segments<\/a><span aria-hidden="true"[^>]*>\/<\/span><\/span><h1/,
 			"the back arrow, then a title under Segments"
 		);
 		for (const email of ["reader", "fan", "gone"]) assert.match(html, new RegExp(`${email}@example\\.org`));

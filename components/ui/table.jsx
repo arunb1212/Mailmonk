@@ -28,7 +28,7 @@ function TableHeader({
   return (
     <thead
       data-slot="table-header"
-      className={cn("[&_tr]:border-b", className)}
+      className={cn("bg-secondary/80 [&_tr]:border-b [&_tr]:border-border/70", className)}
       {...props}
     />
   )

@@ -25,11 +25,18 @@ const PUBLIC_PATHS = [
 	/^\/\.well-known\/(oauth-protected-resource(\/mcp)?|oauth-authorization-server|openid-configuration)$/,
 	/^\/docs(\/.*)?$/,
 	/^\/help(\/.*)?$/,
+	/^\/pricing$/,
+	/^\/terms$/,
+	/^\/privacy$/,
+	/^\/aup$/,
+	/^\/appeal$/,
 	/^\/search-index\.json$/,
 	/^\/llms(-full)?\.txt$/,
 	/^\/mcp$/,
 	/^\/api\/mcp$/,
 	/^\/api\/auth\//,
+	/^\/api\/waitlist$/,
+	/^\/api\/appeal$/,
 	/^\/unsubscribe$/,
 	/^\/confirm$/,
 	/^\/keep$/,
@@ -44,6 +51,8 @@ const PUBLIC_PATHS = [
 	/^\/embed\.js$/,
 	/^\/embed\/[^/]+(\/done)?$/,
 	/^\/api\/embed\/[^/]+$/,
+	/^\/f\/[^/]+(\/done)?$/,
+	/^\/api\/forms\/[^/]+$/,
 	/^\/api\/v1\//,
 	/^\/api\/webhooks\//,
 	/^\/api\/jobs\//,
@@ -100,14 +109,14 @@ export async function proxy(request) {
 
 	// Only whether a session cookie is there: pages, actions and routes check the session itself.
 	const hasSession = Boolean(getSessionCookie(request));
-	// MailCheap Cloud's marketing site (site extensions): its landing page shows at / to signed-out visitors, rendered
-	// at landingPath, which never shows in the address bar. A self-hosted server has none of its pages.
 	const { landingPath, publicPages, isPublicPath } = siteExtensions;
-	if (isCloud()) {
-		if (pathname === "/" && landingPath) return hasSession ? NextResponse.next() : rewriteTo(request, landingPath);
+	if (landingPath) {
+		if (pathname === "/") return hasSession ? NextResponse.next() : rewriteTo(request, landingPath);
 		if (pathname === landingPath) return NextResponse.redirect(new URL("/", request.url), 308);
+	}
+	if (isCloud()) {
 		if (publicPages.includes(pathname) || isPublicPath(pathname)) return NextResponse.next();
-	} else if (pathname === landingPath || (pathname !== "/" && publicPages.includes(pathname))) {
+	} else if (pathname !== "/" && publicPages.includes(pathname)) {
 		return rewriteTo(request, NOT_FOUND_PATH);
 	}
 	if (PUBLIC_PATHS.some((pattern) => pattern.test(pathname))) return NextResponse.next();

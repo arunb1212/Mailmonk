@@ -12,32 +12,31 @@ import { siteExtensions } from "@/lib/site-extensions";
 export default function HeaderSite() {
 	const { headerLinks, headerAction } = isCloud() ? siteExtensions : { headerLinks: [], headerAction: null };
 	const links = [...headerLinks, ...LINKS];
+	const action = headerAction ?? { href: "/#waitlist", label: "Join waitlist" };
 
 	return (
-		<header className="sticky top-0 z-30 border-b border-border/60 bg-site/80 backdrop-blur-md">
-			<div className="mx-auto flex h-14 max-w-(--site-width) items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+		<header className="sticky top-0 z-30 border-b border-border/60 bg-site/95">
+			<div className="mx-auto flex h-16 max-w-(--site-width) items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
 				<LogoWordmark href="/" canFly className="-ml-1 rounded-lg px-1 py-1" />
 				<nav aria-label="Main" className="flex items-center gap-1">
 					<ButtonSearch />
-					<span className="hidden items-center gap-1 sm:flex">
+					<span className="hidden items-center gap-1 md:flex">
 						{links.map(({ href, label }) => (
-							<Button key={href} asChild variant="ghost" size="sm" className="text-muted-foreground">
+							<Button key={href} asChild variant="ghost" size="sm" className="rounded-full text-muted-foreground hover:text-foreground">
 								<Link href={href}>{label}</Link>
 							</Button>
 						))}
 					</span>
-					{headerAction && (
-						<Button asChild size="sm" className="ml-1.5">
-							<Link href={headerAction.href}>{headerAction.label}</Link>
-						</Button>
-					)}
-					<Button variant="ghost" size="icon-sm" popoverTarget="site-menu" aria-label="Menu" className="sm:hidden">
+					<Button asChild size="sm" className="ml-1.5 rounded-full px-4">
+						<Link href={action.href}>{action.label}</Link>
+					</Button>
+					<Button variant="ghost" size="icon-sm" popoverTarget="site-menu" aria-label="Menu" className="md:hidden">
 						<Menu />
 					</Button>
 					<div
 						id="site-menu"
 						popover="auto"
-						className="inset-x-3 top-16 bottom-auto m-0 w-auto rounded-2xl bg-popover p-2 text-popover-foreground shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_16px_40px_-12px_rgb(0_0_0/0.3)] sm:hidden dark:shadow-border"
+						className="inset-x-3 top-16 bottom-auto m-0 w-auto rounded-2xl bg-popover p-2 text-popover-foreground shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_16px_40px_-12px_rgb(0_0_0/0.3)] md:hidden dark:shadow-border"
 					>
 						<ul className="flex flex-col">
 							{links.map(({ href, label }) => (
@@ -56,6 +55,9 @@ export default function HeaderSite() {
 }
 
 const LINKS = [
+	{ href: "/#features", label: "Features" },
+	{ href: "/#how-to-send", label: "How to send" },
+	{ href: "/pricing", label: "Pricing" },
 	{ href: "/help", label: "Help" },
 	{ href: "/docs", label: "API" },
 	{ href: "/signin", label: "Sign in" },

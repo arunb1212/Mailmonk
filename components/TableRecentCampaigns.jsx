@@ -9,11 +9,11 @@ import { cn } from "@/lib/utils";
 // issue's, and turn red past the rates that pause a send.
 export default function TableRecentCampaigns({ campaigns }) {
 	if (campaigns.length === 0) {
-		return <p className="rounded-xl bg-card px-4 py-8 text-center text-sm text-muted-foreground shadow-border">No campaigns yet</p>;
+		return <p className="rounded-2xl bg-card px-4 py-8 text-center text-sm text-muted-foreground shadow-border">No campaigns yet</p>;
 	}
 
 	return (
-		<div className="overflow-hidden rounded-xl bg-card shadow-border">
+		<div className="overflow-hidden rounded-2xl bg-card shadow-border">
 			<Table>
 				<TableHeader>
 					<TableRow className="hover:bg-transparent">

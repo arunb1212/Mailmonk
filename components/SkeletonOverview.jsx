@@ -4,29 +4,45 @@ import SkeletonCampaigns from "@/components/SkeletonCampaigns";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
-// The overview while it loads (loading.js): the same sections, each section's skeleton the size of
-// what replaces it, and the period's button.
+// The overview while it loads (loading.js): matching the 3-column bento row + bottom charts & table.
 export default function SkeletonOverview() {
 	return (
 		<>
-			<HeaderPage title="Overview">
-				<Skeleton aria-hidden="true" className="h-9 w-40 rounded-lg" />
+			<HeaderPage title="Overview" subtitle="Loading your campaign activity and deliverability…">
+				<Skeleton aria-hidden="true" className="h-9.5 w-40 rounded-full" />
 			</HeaderPage>
-			<div className="flex flex-col gap-8">
-				<SectionSkeleton>
-					<div className="overflow-hidden rounded-2xl bg-card shadow-border">
-						<SkeletonStats />
-						<div className="border-t border-border/60">
-							<SkeletonSubscribers />
+			<div className="flex flex-col gap-5">
+				<div className="grid gap-5 xl:grid-cols-12">
+					<div className="rounded-3xl bg-card p-6 shadow-border xl:col-span-4">
+						<Skeleton className="h-4 w-32" />
+						<Skeleton className="mt-3 h-10 w-36" />
+						<div className="mt-5 flex gap-2.5">
+							<Skeleton className="h-9.5 flex-1 rounded-full" />
+							<Skeleton className="h-9.5 flex-1 rounded-full" />
+						</div>
+						<div className="mt-6 grid grid-cols-3 gap-2.5">
+							{[0, 1, 2].map((index) => (
+								<Skeleton key={index} className="h-20 rounded-2xl" />
+							))}
 						</div>
 					</div>
-				</SectionSkeleton>
-				<SectionSkeleton>
-					<SkeletonSends />
-				</SectionSkeleton>
-				<SectionSkeleton title="Campaigns">
-					<SkeletonCampaigns rows={5} />
-				</SectionSkeleton>
+					<div className="xl:col-span-4">
+						<SkeletonStats />
+					</div>
+					<div className="xl:col-span-4">
+						<SkeletonSends />
+					</div>
+				</div>
+				<div className="grid gap-5 xl:grid-cols-12">
+					<div className="flex flex-col gap-5 xl:col-span-4">
+						<Skeleton className="h-28 rounded-3xl" />
+						<Skeleton className="h-44 rounded-3xl" />
+					</div>
+					<div className="flex flex-col gap-5 xl:col-span-8">
+						<SkeletonSubscribers />
+						<SkeletonCampaigns rows={5} />
+					</div>
+				</div>
 			</div>
 		</>
 	);
@@ -34,12 +50,12 @@ export default function SkeletonOverview() {
 
 export function SkeletonStats() {
 	return (
-		<div aria-hidden="true" className="grid grid-cols-3 gap-px bg-border/60 lg:grid-cols-6">
-			{[12, 16, 14, 13, 15, 18].map((width, index) => (
-				<div key={index} className="flex flex-col gap-1 bg-card px-4 py-3.5 sm:px-5">
-					<Line height="h-4" className="h-2.5" style={{ width: `${width * 4}px` }} />
-					<Line height="h-7" className="h-5 w-14" />
-					<Line height="h-4" className="h-2.5 w-9" />
+		<div aria-hidden="true" className="grid grid-cols-2 gap-3.5">
+			{[0, 1, 2, 3].map((index) => (
+				<div key={index} className="flex flex-col justify-between gap-3 rounded-3xl bg-card p-5 shadow-border">
+					<Line height="h-4" className="h-3 w-20" />
+					<Line height="h-8" className="h-6 w-16" />
+					<Line height="h-5" className="h-4 w-12 rounded-full" />
 				</div>
 			))}
 		</div>
@@ -48,18 +64,18 @@ export function SkeletonStats() {
 
 export function SkeletonSubscribers() {
 	return (
-		<div aria-hidden="true" className="flex flex-col gap-6 p-5 sm:p-6">
+		<div aria-hidden="true" className="flex flex-col gap-6 rounded-3xl bg-card p-5 shadow-border sm:p-6">
 			<div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
 				<div className="flex flex-col gap-1">
-					<Line height="h-5" className="h-3 w-20" />
-					<Line height="h-10" className="h-8 w-36" />
+					<Line height="h-5" className="h-3 w-24" />
+					<Line height="h-9" className="h-7 w-36" />
 				</div>
 				<div className="flex gap-4">
 					<Line height="h-4" className="h-2.5 w-28" />
 					<Line height="h-4" className="h-2.5 w-32" />
 				</div>
 			</div>
-			<ChartSkeleton className="h-52 sm:h-64">
+			<ChartSkeleton className="h-44 sm:h-52">
 				<Skeleton className="absolute inset-x-0 bottom-0 h-3/5 rounded-b-none bg-gradient-to-t from-muted to-muted/20" />
 			</ChartSkeleton>
 		</div>
@@ -68,22 +84,21 @@ export function SkeletonSubscribers() {
 
 export function SkeletonSends() {
 	return (
-		<div aria-hidden="true" className="flex flex-col gap-6 rounded-2xl bg-card p-5 shadow-border sm:p-6">
+		<div aria-hidden="true" className="flex h-full flex-col justify-between gap-5 rounded-3xl bg-card p-5 shadow-border sm:p-6">
 			<div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
 				<div className="flex flex-col gap-1">
-					<Line height="h-5" className="h-3 w-36" />
-					<Line height="h-9" className="h-7 w-24" />
+					<Line height="h-5" className="h-3 w-32" />
+					<Line height="h-8" className="h-7 w-24" />
 				</div>
-				<div className="flex gap-4">
+				<div className="flex gap-3">
 					<Line height="h-4" className="h-2.5 w-14" />
-					<Line height="h-4" className="h-2.5 w-20" />
 					<Line height="h-4" className="h-2.5 w-16" />
 				</div>
 			</div>
-			<ChartSkeleton className="h-36 sm:h-44">
-				<div className="absolute inset-0 flex items-end gap-[3px] sm:gap-1.5">
+			<ChartSkeleton className="h-44 sm:h-52">
+				<div className="absolute inset-0 flex items-end gap-1.5">
 					{BAR_HEIGHTS.map((height, hour) => (
-						<Skeleton key={hour} className="flex-1 rounded-b-none rounded-t-[3px]" style={{ height: `${height}%` }} />
+						<Skeleton key={hour} className="flex-1 rounded-b-none rounded-t-md" style={{ height: `${height}%` }} />
 					))}
 				</div>
 			</ChartSkeleton>
@@ -93,7 +108,7 @@ export function SkeletonSends() {
 
 export function SkeletonSesAccount() {
 	return (
-		<div aria-hidden="true" className="overflow-hidden rounded-xl bg-card shadow-border">
+		<div aria-hidden="true" className="overflow-hidden rounded-2xl bg-card shadow-border">
 			<div className="grid grid-cols-2 gap-px bg-border/60 lg:grid-cols-4">
 				{[20, 14, 22, 16].map((width, index) => (
 					<div key={index} className="flex min-h-[66px] flex-col justify-center gap-1.5 bg-card px-4 py-3">
@@ -138,15 +153,6 @@ export function SkeletonSendingCapacity() {
 	);
 }
 
-function SectionSkeleton({ title, children }) {
-	return (
-		<section className="flex flex-col gap-3">
-			{title && <h2 className="text-sm font-medium text-muted-foreground">{title}</h2>}
-			{children}
-		</section>
-	);
-}
-
 // A skeleton bar centered in a box as tall as the line of text it stands for.
 function Line({ height, className, style }) {
 	return (
@@ -174,4 +180,4 @@ function ChartSkeleton({ className, children }) {
 	);
 }
 
-const BAR_HEIGHTS = [8, 6, 5, 4, 4, 6, 12, 24, 38, 46, 42, 36, 30, 34, 40, 44, 38, 30, 26, 22, 18, 14, 12, 10];
+const BAR_HEIGHTS = [16, 12, 24, 38, 46, 42, 36, 30, 34, 40, 44, 38, 30, 26, 22, 18];

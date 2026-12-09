@@ -24,7 +24,7 @@ import { gravatarHash } from "@/lib/gravatar";
 // fields: the account's own, which the menu edits.
 export default function TableContacts({ contacts, fields }) {
 	return (
-		<div style={{ "--stagger": 1 }} className="overflow-hidden rounded-xl shadow-border animate-enter">
+		<div style={{ "--stagger": 1 }} className="overflow-hidden rounded-2xl bg-card shadow-border animate-enter">
 			<Table>
 				<TableHeader>
 					<TableRow className="hover:bg-transparent">

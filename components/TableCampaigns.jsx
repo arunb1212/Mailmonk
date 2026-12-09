@@ -20,7 +20,7 @@ const SCHEDULED_FORMAT = { month: "short", day: "numeric", hour: "numeric", minu
 // One newsletter's campaigns: their thumbnails fall back to its logo.
 export default function TableCampaigns({ campaigns, newsletter, hasActions = false, pageUrls = {} }) {
 	return (
-		<div className="overflow-hidden rounded-xl shadow-border">
+		<div className="overflow-hidden rounded-2xl bg-card shadow-border">
 			<Table>
 				<TableHeader>
 					<TableRow className="hover:bg-transparent">

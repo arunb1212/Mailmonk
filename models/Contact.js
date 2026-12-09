@@ -29,9 +29,14 @@ const contactSchema = new mongoose.Schema(
 			at: { type: Date },
 		},
 		subscribedAt: { type: Date, default: Date.now },
+		// Signed up through a form (lib/signups.js): its complaints and spam traps in the next days only pause (LIMITS.signupDays).
+		formSignupAt: { type: Date },
 		confirmedAt: { type: Date },
 		unsubscribedAt: { type: Date },
 		lastSentAt: { type: Date },
+		// Any email, and an issue (a campaign or last-chance email): only an issue makes a contact one the account already
+		// emailed (lib/first-send.js).
+		lastIssueAt: { type: Date },
 		lastOpenAt: { type: Date },
 		lastClickAt: { type: Date },
 		// List cleanup (lib/cleanup.js): issues received since the last sign of life (open, click,

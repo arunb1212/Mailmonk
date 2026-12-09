@@ -5,6 +5,7 @@ import FormSignin from "@/components/FormSignin";
 import LayoutSplit from "@/components/LayoutSplit";
 import LogoWordmark from "@/components/LogoWordmark";
 import ScriptBotId from "@/components/ScriptBotId";
+import SigninPreviewAside from "@/components/SigninPreviewAside";
 import { SigninAside, SiteAnalytics } from "@/components/SiteExtensions";
 import { DELETION_GRACE_DAYS } from "@/lib/account-deletion";
 import { getSession, getSignupError, isGoogleEnabled } from "@/lib/auth";
@@ -16,7 +17,7 @@ import { findInvitation } from "@/lib/team";
 import { JOIN_PATH, readJoinToken } from "@/lib/team-rules";
 import { toSafeNextPath } from "@/lib/validation";
 
-// People search for MailCheap Cloud's sign-in by name, so search engines may list it there, as one address whatever
+// People search for MailMonk Cloud's sign-in by name, so search engines may list it there, as one address whatever
 // the query its links carry. A self-hosted server's stays out of search like the rest of its dashboard.
 export function generateMetadata() {
 	if (!isCloud()) return { title: "Sign in" };
@@ -45,21 +46,27 @@ export default async function SigninPage({ searchParams }) {
 	const intro = invitation
 		? `${inviter.name ?? inviter.email} invited you to work on it with them, as ${invitation.member.role === "admin" ? "an admin" : "a member"}. Sign in with the address your invitation went to.`
 		: getIntro(oauthRequest, deleted !== undefined, nextPath.startsWith(`${JOIN_PATH}/`));
-	const aside = invitation ? <AsideInvitation newsletter={invitation.newsletter} inviter={inviter} role={invitation.member.role} /> : SigninAside && <SigninAside />;
+	const aside = invitation ? (
+		<AsideInvitation newsletter={invitation.newsletter} inviter={inviter} role={invitation.member.role} />
+	) : SigninAside ? (
+		<SigninAside />
+	) : (
+		<SigninPreviewAside />
+	);
 
 	return (
 		<LayoutSplit aside={aside}>
-			<header className="flex h-9 items-center">
-				<LogoWordmark href="/" className="rounded-md" />
+			<header className="flex h-10 items-center">
+				<LogoWordmark href="/" className="rounded-full" />
 			</header>
-			<div className="flex flex-1 items-center justify-center py-12">
-				<div className="w-full max-w-[22rem] animate-enter">
-					<h1 className="font-display text-[2.5rem] leading-[1.05] font-[480] tracking-[-0.03em] text-balance">
-						{invitation ? `Join ${invitation.newsletter.name}` : "Sign in to MailCheap"}
+			<div className="flex flex-1 items-center justify-center py-10">
+				<div className="w-full max-w-[24rem] rounded-3xl bg-card p-7 shadow-border animate-enter sm:p-8">
+					<h1 className="font-heading text-2xl leading-tight font-bold tracking-tight text-balance sm:text-[1.75rem]">
+						{invitation ? `Join ${invitation.newsletter.name}` : "Sign in to MailMonk"}
 					</h1>
-					{intro && <p className="mt-3 text-[15px] leading-6 text-pretty text-muted-foreground">{intro}</p>}
+					{intro && <p className="mt-2.5 text-sm leading-6 text-pretty text-muted-foreground">{intro}</p>}
 					{oauthRequest?.isExpired ? null : (
-						<div className="mt-8">
+						<div className="mt-7">
 							{isGoogleEnabled() && !invitation && (
 								<>
 									<ButtonSigninGoogle next={nextPath} oauthQuery={oauthQuery} />
@@ -89,8 +96,8 @@ export default async function SigninPage({ searchParams }) {
 // Only what changes what to do: an app connecting, an expired link, an account just deleted, an invitation to a team
 // that can't be read anymore, or a server that lets few emails in.
 function getIntro(oauthRequest, isDeleted, isInvitation) {
-	if (oauthRequest?.isExpired) return "This sign-in link expired. Go back to the app and connect MailCheap again.";
-	if (oauthRequest) return `${oauthRequest.client.name} wants to connect to your MailCheap account. Sign in first.`;
+	if (oauthRequest?.isExpired) return "This sign-in link expired. Go back to the app and connect MailMonk again.";
+	if (oauthRequest) return `${oauthRequest.client.name} wants to connect to your MailMonk account. Sign in first.`;
 	if (isDeleted) return `Your account is deleted. Sign in within ${DELETION_GRACE_DAYS} days to restore it.`;
 	if (isInvitation) return "You're invited to a newsletter's team. Sign in with the address your invitation went to.";
 	if (!isCloud()) return "Only the emails this server allows can sign in.";

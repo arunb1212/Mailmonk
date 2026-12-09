@@ -2,7 +2,7 @@
 
 import { useTransition } from "react";
 import Link from "next/link";
-import { ChevronsUpDown, CircleHelp, CreditCard, LogOut, Moon, Sun, UserRound } from "lucide-react";
+import { ChevronDown, ChevronsUpDown, CircleHelp, Code2, CreditCard, LogOut, Moon, Sun, UserRound } from "lucide-react";
 import { signOut } from "@/app/signin/actions";
 import AvatarUser from "@/components/AvatarUser";
 import { RadioGroupTheme } from "@/components/ButtonThemeToggle";
@@ -19,14 +19,14 @@ import {
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { askToSignOut } from "@/lib/sign-out";
+import { SOURCE_URL } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
-// The bottom of the sidebar and of the mobile menu: who's signed in and whether the account sends, with what
-// concerns the whole account rather than one newsletter. status: getSendingStatus (lib/account-state.js). items: the
-// MenuItems site extension's, under Billing.
-export default function MenuUser({ name, email, image, gravatarHash, status, hasBilling, items = null }) {
+// Account menu: pill variant in the floating top header (variant="pill"), or full-width row in mobile drawer.
+export default function MenuUser({ name, email, image, gravatarHash, status, hasBilling, items = null, variant = "default" }) {
 	const [isSigningOut, startSigningOut] = useTransition();
 	const displayName = name?.trim() || email;
+	const isPill = variant === "pill";
 
 	function signOutAfterAsking() {
 		if (askToSignOut()) startSigningOut(() => signOut());
@@ -35,22 +35,39 @@ export default function MenuUser({ name, email, image, gravatarHash, status, has
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger asChild>
-				<button
-					type="button"
-					className="flex w-full items-center gap-2.5 overflow-hidden rounded-lg p-1.5 text-left outline-none transition-colors duration-150 hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 data-[state=open]:bg-muted"
-				>
-					<AvatarUser name={name} email={email} image={image} gravatarHash={gravatarHash} size={32} />
-					<span className="flex min-w-0 flex-1 flex-col gap-0.5 sidebar-label">
-						<span className="truncate text-sm leading-5 font-medium">{displayName}</span>
-						<span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-							<span className={cn("size-1.5 shrink-0 rounded-full", TONES[status.tone])} />
-							<span className="truncate">{status.label}</span>
+				{isPill ? (
+					<button
+						type="button"
+						className="flex h-10 max-w-56 items-center gap-2.5 rounded-full bg-card pr-3 pl-1.5 text-left shadow-border outline-none transition-colors duration-150 hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/30 data-[state=open]:bg-secondary"
+					>
+						<AvatarUser name={name} email={email} image={image} gravatarHash={gravatarHash} size={30} />
+						<span className="hidden min-w-0 flex-1 flex-col xl:flex">
+							<span className="truncate text-xs leading-4 font-semibold text-foreground">{displayName}</span>
+							<span className="flex min-w-0 items-center gap-1 text-[11px] leading-3.5 text-muted-foreground">
+								<span className={cn("size-1.5 shrink-0 rounded-full", TONES[status.tone])} />
+								<span className="truncate">{email}</span>
+							</span>
 						</span>
-					</span>
-					<ChevronsUpDown className="size-4 shrink-0 text-muted-foreground sidebar-label" />
-				</button>
+						<ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
+					</button>
+				) : (
+					<button
+						type="button"
+						className="flex w-full items-center gap-2.5 overflow-hidden rounded-xl p-1.5 text-left outline-none transition-colors duration-150 hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 data-[state=open]:bg-muted"
+					>
+						<AvatarUser name={name} email={email} image={image} gravatarHash={gravatarHash} size={32} />
+						<span className="flex min-w-0 flex-1 flex-col gap-0.5">
+							<span className="truncate text-sm leading-5 font-medium">{displayName}</span>
+							<span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+								<span className={cn("size-1.5 shrink-0 rounded-full", TONES[status.tone])} />
+								<span className="truncate">{status.label}</span>
+							</span>
+						</span>
+						<ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" />
+					</button>
+				)}
 			</DropdownMenuTrigger>
-			<DropdownMenuContent side="top" align="start" sideOffset={6} className="min-w-56">
+			<DropdownMenuContent side={isPill ? "bottom" : "top"} align={isPill ? "end" : "start"} sideOffset={8} className="min-w-56 rounded-2xl p-1.5">
 				<DropdownMenuLabel className="flex flex-col gap-0.5 px-2 py-1.5 font-normal">
 					{name?.trim() && <span className="truncate text-sm font-medium text-foreground">{name}</span>}
 					<span className="truncate text-xs text-muted-foreground">{email}</span>
@@ -76,6 +93,12 @@ export default function MenuUser({ name, email, image, gravatarHash, status, has
 					<a href="/help" target="_blank" rel="noopener">
 						<CircleHelp />
 						Help
+					</a>
+				</DropdownMenuItem>
+				<DropdownMenuItem asChild>
+					<a href={SOURCE_URL} target="_blank" rel="noopener">
+						<Code2 />
+						Source code
 					</a>
 				</DropdownMenuItem>
 				<DropdownMenuSub>

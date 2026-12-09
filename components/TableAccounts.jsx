@@ -1,6 +1,7 @@
 import BadgeStatus from "@/components/BadgeStatus";
 import MenuAccount from "@/components/MenuAccount";
 import TextEmpty from "@/components/TextEmpty";
+import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { describeBlocker, getAccountStatus, isBlocked } from "@/lib/account-state";
 import { LIMITS, isCloud } from "@/lib/config";
@@ -17,7 +18,7 @@ export default function TableAccounts({ accounts, pinnedId }) {
 				<TableHeader>
 					<TableRow className="hover:bg-transparent">
 						<TableHead className="pl-4">Owner</TableHead>
-						{hasPlans && <TableHead>Plan</TableHead>}
+						<TableHead>Plan</TableHead>
 						<TableHead>Status</TableHead>
 						<TableHead className="hidden text-right md:table-cell">Emails this month</TableHead>
 						<TableHead className="hidden text-right md:table-cell">Subscribers</TableHead>
@@ -43,12 +44,28 @@ export default function TableAccounts({ accounts, pinnedId }) {
 											{account.pauseReason && `: ${account.pauseReason}`}
 										</span>
 									)}
+									{account.adminNotes && (
+										<span className="block truncate text-xs text-muted-foreground" title={account.adminNotes}>
+											Note: {account.adminNotes}
+										</span>
+									)}
 								</TableCell>
-								{hasPlans && (
-									<TableCell className="whitespace-nowrap">
+								<TableCell className="whitespace-nowrap">
+									{hasPlans ? (
 										<PlanName account={account} plan={plan} freePlan={freePlan} />
-									</TableCell>
-								)}
+									) : account.planLabel ? (
+										<Badge variant="secondary" className="font-normal">
+											{account.planLabel}
+										</Badge>
+									) : (
+										<Badge variant="outline" className="font-normal text-muted-foreground">
+											Beta
+										</Badge>
+									)}
+									{hasPlans && account.planLabel && (
+										<span className="mt-0.5 block text-xs text-muted-foreground">{account.planLabel}</span>
+									)}
+								</TableCell>
 								<TableCell>
 									<BadgeStatus status={getAccountStatus(account)} />
 								</TableCell>
@@ -68,6 +85,8 @@ export default function TableAccounts({ accounts, pinnedId }) {
 									<MenuAccount
 										accountId={account._id}
 										email={account.ownerEmail}
+										planLabel={account.planLabel ?? ""}
+										adminNotes={account.adminNotes ?? ""}
 										blockedBy={blockedBy}
 										blockReason={account.pauseReason ?? null}
 										hasLimits={hasPlans}

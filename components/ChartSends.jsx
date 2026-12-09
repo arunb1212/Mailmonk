@@ -33,24 +33,47 @@ export default function ChartSends({ bars, unit, isLive = false }) {
 	}));
 	const xLabels = getXLabels(bars, unit, isLive, year).map((label) => ({ ...label, x: xOf(label.index) }));
 
+	const sideBySide = bars.length <= 24;
+
 	return (
-		<ChartFrame scale={scale} xLabels={xLabels} className="h-36 sm:h-44">
+		<ChartFrame scale={scale} xLabels={xLabels} className="h-44 sm:h-52">
 			<div
 				role="img"
 				aria-label={`${formatNumber(sent)} emails sent`}
-				className={cn("absolute inset-0 flex items-end", bars.length > 31 ? "gap-px sm:gap-0.5" : "gap-[3px] sm:gap-1.5")}
+				className={cn("absolute inset-0 flex items-end", bars.length > 31 ? "gap-px sm:gap-0.5" : "gap-1.5 sm:gap-2")}
 			>
 				{bars.map((bar) => (
-					<div key={bar.first} className="relative h-full flex-1">
-						<span
-							className="absolute inset-x-0 bottom-0 rounded-t-[3px] bg-muted-foreground/15"
-							style={{ height: `${toRatio(bar.previousSent, scale) * 100}%` }}
-						/>
-						{bar.sent > 0 && (
-							<span
-								className="absolute inset-x-0 bottom-0 min-h-0.5 rounded-t-[3px] bg-foreground"
-								style={{ height: `${toRatio(bar.sent, scale) * 100}%` }}
-							/>
+					<div
+						key={bar.first}
+						className={cn("relative h-full flex-1", sideBySide && "flex items-end gap-0.5")}
+					>
+						{sideBySide ? (
+							<>
+								<span
+									className="min-h-0.5 flex-1 rounded-t-md bg-foreground/85 transition-[height] duration-300"
+									style={{ height: `${toRatio(bar.previousSent, scale) * 100}%` }}
+								/>
+								<span
+									className={cn(
+										"flex-1 rounded-t-md transition-[height] duration-300",
+										bar.sent > 0 ? "min-h-1 bg-coral-stripe" : "bg-transparent"
+									)}
+									style={{ height: `${toRatio(bar.sent, scale) * 100}%` }}
+								/>
+							</>
+						) : (
+							<>
+								<span
+									className="absolute inset-x-0 bottom-0 rounded-t-sm bg-foreground/20"
+									style={{ height: `${toRatio(bar.previousSent, scale) * 100}%` }}
+								/>
+								{bar.sent > 0 && (
+									<span
+										className="absolute inset-x-0 bottom-0 min-h-0.5 rounded-t-sm bg-coral-stripe"
+										style={{ height: `${toRatio(bar.sent, scale) * 100}%` }}
+									/>
+								)}
+							</>
 						)}
 					</div>
 				))}

@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { exitContactRuns } from "@/lib/automation-state";
+import { creditAutomationUnsubscribe } from "@/lib/automations";
 import { connectDb } from "@/lib/db";
 import { getClientIp, isRateLimited } from "@/lib/rate-limit";
 import { moveContact } from "@/lib/status-changes";
@@ -16,6 +18,7 @@ const RATE_LIMIT = { name: "unsubscribe", limit: 60, window: "1 m" };
 // Links don't carry the campaign, so the unsubscribe counts for the latest campaign sent to them, whose email keeps when:
 // once per email, however many times they come back and leave through it.
 async function creditLatestCampaign({ accountId, contactId, newsletterId, at }) {
+	if (await creditAutomationUnsubscribe({ accountId, contactId, newsletterId, at })) return;
 	const campaigns = await Campaign.find({ accountId, newsletterId, startedAt: { $ne: null } })
 		.sort({ startedAt: -1 })
 		.limit(RECENT_CAMPAIGNS)
@@ -54,6 +57,9 @@ async function unsubscribe({ contactId, newsletterId }, via) {
 	console.log(`[unsubscribe] Contact ${contactId} unsubscribed from newsletter ${newsletterId}`);
 	await creditLatestCampaign({ accountId: previous.accountId, contactId, newsletterId, at }).catch((error) =>
 		console.error("[unsubscribe] Could not credit the campaign:", error.message)
+	);
+	await exitContactRuns({ accountId: previous.accountId, filter: { _id: previous._id }, at }).catch((error) =>
+		console.error("[unsubscribe] Their automations stay until their next email:", error.message)
 	);
 }
 

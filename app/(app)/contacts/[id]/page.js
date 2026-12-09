@@ -31,6 +31,7 @@ import { EMAIL_OUTCOME_LOOKS, ICON_TONES } from "@/components/IconEmailOutcome";
 import ImageFavicon from "@/components/ImageFavicon";
 import LinkHelpFields from "@/components/LinkHelpFields";
 import LinkHelpTags from "@/components/LinkHelpTags";
+import MenuAddToAutomation from "@/components/MenuAddToAutomation";
 import MenuContactMore from "@/components/MenuContactMore";
 import MenuContactStatus from "@/components/MenuContactStatus";
 import ProviderContactOptions from "@/components/ProviderContactOptions";
@@ -42,6 +43,8 @@ import { countContactEmails, listContactEmails } from "@/lib/contact-emails";
 import { MAX_CONTACT_FIELDS, contactFieldValues } from "@/lib/contact-fields";
 import { getContactHistory } from "@/lib/contact-history";
 import { UNDELIVERABLE_LABELS } from "@/lib/contact-status";
+import { EXIT_LABELS, getEmailNumber } from "@/lib/automation-rules";
+import { listContactAutomations, listManualAutomations } from "@/lib/automations";
 import { listContactTags } from "@/lib/contacts";
 import { formatDate, formatDateTime, formatNumber, formatRate, formatRelative } from "@/lib/format";
 import { gravatarHash } from "@/lib/gravatar";
@@ -51,6 +54,7 @@ import { PROVIDER_DOMAINS, PROVIDER_LABELS, mailboxProvider } from "@/lib/provid
 import { rootDomain } from "@/lib/root-domain";
 import { findContactSegments, listLiveSegments } from "@/lib/segment-queries";
 import { findInNewsletters, getSelectedNewsletter, openNewsletter } from "@/lib/selected-newsletter";
+import { hasRole } from "@/lib/team-rules";
 import { TIME_ZONE_COOKIE, resolveTimeZone } from "@/lib/time-zone";
 import { cn } from "@/lib/utils";
 import { isObjectIdString } from "@/lib/validation";
@@ -78,7 +82,8 @@ export default async function ContactPage({ params, searchParams }) {
 	const timeZone = resolveTimeZone(cookieStore.get(TIME_ZONE_COOKIE)?.value);
 	const limit = Math.min(MAX_EMAILS, Math.max(EMAILS_STEP, Number.parseInt(query.emails, 10) || EMAILS_STEP));
 	const fields = (account.contactFields ?? []).map(({ key, label, type }) => ({ key, label, type }));
-	const [{ emails, nextCursor }, counts, tags, segments, others, contactImport] = await Promise.all([
+	const canOpenAutomations = hasRole(view.role, "admin");
+	const [{ emails, nextCursor }, counts, tags, segments, others, contactImport, automations, manual] = await Promise.all([
 		listContactEmails(account, contact, { limit }),
 		countContactEmails(account, contact),
 		listContactTags(account, contact.newsletterId),
@@ -87,9 +92,15 @@ export default async function ContactPage({ params, searchParams }) {
 			.select({ newsletterId: 1, status: 1 })
 			.lean(),
 		contact.importId ? ContactImport.findOne(scoped(account, { _id: contact.importId })).select({ fileName: 1 }).lean() : null,
+		canOpenAutomations ? listContactAutomations(account, contact) : [],
+		canOpenAutomations && contact.status === "active" ? listManualAutomations(account, contact.newsletterId) : [],
 	]);
 
 	const name = contact.firstName || null;
+	const shownAutomations = automations.filter(({ automation }) => !automation.deletedAt);
+	const addable = manual
+		.filter(({ _id }) => !automations.some(({ automation }) => automation._id.equals(_id)))
+		.map(({ _id, name: automationName }) => ({ id: String(_id), name: automationName || "Untitled automation" }));
 	const inbox = getInbox(contact.email);
 	const values = contactFieldValues(contact, fields);
 	const details = { id, email: contact.email, firstName: contact.firstName ?? "", tags: contact.tags ?? [], fields: values };
@@ -166,6 +177,7 @@ export default async function ContactPage({ params, searchParams }) {
 											email={item.email}
 											contact={contact}
 											contactFields={account.contactFields}
+											canOpenAutomations={canOpenAutomations}
 											timeZone={timeZone}
 										/>
 									) : (
@@ -200,12 +212,26 @@ export default async function ContactPage({ params, searchParams }) {
 								</Property>
 								{contact.confirmedAt && <Property label="Confirmed">{formatDate(contact.confirmedAt, timeZone)}</Property>}
 								<Property label="Last click">{formatDate(contact.lastClickAt, timeZone) ?? <TextEmpty label="Never" />}</Property>
-								{hasImportedNumbers(contact.imported) && <Property label="Before MailCheap">{describeImported(contact.imported)}</Property>}
+								{hasImportedNumbers(contact.imported) && <Property label="Before MailMonk">{describeImported(contact.imported)}</Property>}
 							</dl>
 						</section>
 
-						{(segments.hasAny || otherNewsletters.length > 0) && (
+						{(segments.hasAny || otherNewsletters.length > 0 || shownAutomations.length > 0 || addable.length > 0) && (
 							<div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
+								{(shownAutomations.length > 0 || addable.length > 0) && (
+									<CardSettings title="Automations" action={addable.length > 0 && <MenuAddToAutomation contactId={id} automations={addable} />}>
+										{shownAutomations.length > 0 ? (
+											shownAutomations.map(({ run, automation }) => (
+												<RowLink key={String(run._id)} href={`/automations/${automation._id}`}>
+													<span className="truncate">{automation.name || "Untitled automation"}</span>
+													<span className="ml-auto shrink-0 text-xs text-muted-foreground">{describeRun(run, automation)}</span>
+												</RowLink>
+											))
+										) : (
+											<p className="px-4 py-3 text-sm text-muted-foreground">In none of your automations yet</p>
+										)}
+									</CardSettings>
+								)}
 								{segments.hasAny && (
 									<CardSettings title="Segments">
 										{segments.matched.length > 0 ? (
@@ -397,7 +423,7 @@ function ItemTimeline({ icon: Icon, tone = "muted", title, at, before = null, ti
 
 // An email, by what it came to: the furthest of delivered, opened and clicked, or what stopped it. Its subject shows as
 // they got it, with their first name and field values.
-function ItemEmail({ email, contact, contactFields, timeZone }) {
+function ItemEmail({ email, contact, contactFields, canOpenAutomations = false, timeZone }) {
 	const { outcome } = email;
 	const { verb, icon, tone } = EMAIL_OUTCOME_LOOKS[outcome];
 	const links = email.clickedLinks.filter((url) => /^https?:\/\//i.test(url));
@@ -423,6 +449,25 @@ function ItemEmail({ email, contact, contactFields, timeZone }) {
 						>
 							{fillSubject(email.campaign.subject || "Untitled", { firstName: contact.firstName, values: contact.fields, contactFields })}
 						</Link>
+					) : email.automation ? (
+						<>
+							<span className="font-medium">
+								{email.automation.subject
+									? fillSubject(email.automation.subject, { firstName: contact.firstName, values: contact.fields, contactFields })
+									: "An automation email"}
+							</span>
+							<span className="text-muted-foreground"> from </span>
+							{canOpenAutomations ? (
+								<Link
+									href={`/automations/${email.automation.id}`}
+									className="underline decoration-foreground/0 underline-offset-4 transition-colors duration-150 hover:decoration-foreground/40"
+								>
+									{email.automation.name}
+								</Link>
+							) : (
+								email.automation.name
+							)}
+						</>
 					) : (
 						<span className="font-medium">{KIND_LABELS[email.kind] ?? "An email"}</span>
 					)}
@@ -552,10 +597,10 @@ function getInbox(email) {
 	return { domain, label: domain };
 }
 
-// A rate of the emails MailCheap sent them, else the one an import brought from their previous platform.
+// A rate of the emails MailMonk sent them, else the one an import brought from their previous platform.
 function getRateCard(part, sent, importedRate) {
 	if (sent > 0) return { value: formatRate(part, sent, 0), detail: `${formatNumber(part)} of ${formatNumber(sent)}` };
-	if (Number.isFinite(importedRate)) return { value: `${Math.round(importedRate * 100)}%`, detail: "Before MailCheap" };
+	if (Number.isFinite(importedRate)) return { value: `${Math.round(importedRate * 100)}%`, detail: "Before MailMonk" };
 	return { value: null, detail: "No emails yet" };
 }
 
@@ -610,6 +655,15 @@ const UNSENT_REASONS = {
 };
 
 const KIND_LABELS = { welcome: "Welcome email", confirmation: "Confirmation email", "last-chance": "Last-chance email" };
+
+// Where they are in an automation: the email or condition they wait at, or how they came out of it.
+function describeRun(run, automation) {
+	if (run.status === "finished") return "Finished";
+	if (run.status === "exited") return EXIT_LABELS[run.exitReason] ?? "Left";
+	if (automation.steps.some((step) => step.type === "condition" && step._id.equals(run.stepId))) return "At a condition";
+	const number = getEmailNumber(automation.steps, run.stepId);
+	return number ? `Waiting for email ${number}` : "In progress";
+}
 
 const JOIN_TITLES = {
 	website: "Signed up on your website",

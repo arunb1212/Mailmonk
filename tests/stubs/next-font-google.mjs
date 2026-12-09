@@ -6,3 +6,4 @@ function font({ variable = "" } = {}) {
 export const Geist = font;
 export const Geist_Mono = font;
 export const Newsreader = font;
+export const Plus_Jakarta_Sans = font;

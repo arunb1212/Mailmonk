@@ -2,6 +2,10 @@ import { Suspense } from "react";
 import Form from "next/form";
 import Link from "next/link";
 import { Users } from "lucide-react";
+import CardAdminAllowlist from "@/components/CardAdminAllowlist";
+import CardAdminAppeals from "@/components/CardAdminAppeals";
+import CardAdminAudit from "@/components/CardAdminAudit";
+import CardAdminWaitlist from "@/components/CardAdminWaitlist";
 import CardPostmaster from "@/components/CardPostmaster";
 import CardSendingCapacity from "@/components/CardSendingCapacity";
 import CardSettings from "@/components/CardSettings";
@@ -17,9 +21,11 @@ import TableAccounts from "@/components/TableAccounts";
 import TableRecentCampaigns from "@/components/TableRecentCampaigns";
 import TextEmpty from "@/components/TextEmpty";
 import { listAccountsForAdmin } from "@/lib/accounts";
+import { listAdminAuditLogs } from "@/lib/admin-audit";
 import { getAccountTotals, getEmailStats, listAttention, listRecentCampaigns } from "@/lib/admin-stats";
+import { listAllowlistEntries, listAppealRequests, listWaitlistEntries } from "@/lib/allowlist";
 import { requireAdmin } from "@/lib/auth";
-import { LIMITS, isCloud } from "@/lib/config";
+import { LIMITS, getAdminEmails, getAllowedEmails, isCloud } from "@/lib/config";
 import { formatNumber, formatPercent } from "@/lib/format";
 import { countGlobalSuppressions } from "@/lib/global-suppressions";
 import { getSendingCapacity } from "@/lib/sending-capacity";
@@ -41,7 +47,7 @@ export default async function AdminPage({ searchParams }) {
 	const pinnedId = isObjectIdString(account) ? account : null;
 	const now = new Date();
 	const capacity = getSendingCapacity({ now });
-	const [totals, emails, campaigns, attention, accounts, pinned, undeliverable] = await Promise.all([
+	const [totals, emails, campaigns, attention, accounts, pinned, undeliverable, allowlistEntries, waitlistEntries, appealRequests, auditLogs] = await Promise.all([
 		getAccountTotals({ now }),
 		getEmailStats({ now }),
 		listRecentCampaigns(),
@@ -49,16 +55,22 @@ export default async function AdminPage({ searchParams }) {
 		listAccountsForAdmin({ search, limit: ACCOUNTS_SHOWN }),
 		pinnedId ? listAccountsForAdmin({ accountId: pinnedId }) : [],
 		countGlobalSuppressions(),
+		listAllowlistEntries(),
+		listWaitlistEntries(),
+		listAppealRequests(),
+		listAdminAuditLogs({ limit: 50 }),
 	]);
 	const hasPlans = isCloud();
+	const envAllowed = getAllowedEmails();
+	const envAdmins = getAdminEmails();
 	const listed = [...pinned, ...accounts.filter(({ _id }) => String(_id) !== pinnedId)];
 
 	return (
 		<>
 			<HeaderPage title="Overview" />
 			<div className="flex flex-col gap-8">
-				<div className={cn("grid grid-cols-2 gap-3 animate-enter", hasPlans ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
-					<CardStat label="Accounts" value={formatNumber(totals.accounts)} detail={`${formatNumber(totals.newThisWeek)} new this week`} />
+				<div className={cn("grid grid-cols-2 gap-3.5 animate-enter", hasPlans ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
+					<CardStat label="Accounts" value={formatNumber(totals.accounts)} detail={`${formatNumber(totals.newThisWeek)} new this week`} highlight />
 					{hasPlans && <CardStat label="Paying" value={formatNumber(totals.paying)} detail={describePaying(totals)} />}
 					<CardStat label="Blocked" value={formatNumber(totals.blocked)} tone={totals.blocked > 0 ? "warn" : "default"} />
 					<CardStat label="Emails sent" value={formatNumber(emails.sent)} detail="Last 30 days" />
@@ -133,12 +145,32 @@ export default async function AdminPage({ searchParams }) {
 					)}
 				</section>
 
-				<section style={{ "--stagger": 4 }} className="flex flex-col gap-3 animate-enter">
+				{!hasPlans && (
+					<section style={{ "--stagger": 4 }} className="flex flex-col gap-3 animate-enter">
+						<h2 className="text-sm font-medium text-muted-foreground">Beta access &amp; waitlist</h2>
+						<div className="grid gap-4 lg:grid-cols-2">
+							<CardAdminAllowlist entries={serialize(allowlistEntries)} envAllowed={envAllowed} envAdmins={envAdmins} />
+							<CardAdminWaitlist entries={serialize(waitlistEntries)} />
+						</div>
+					</section>
+				)}
+
+				<section style={{ "--stagger": 5 }} className="flex flex-col gap-3 animate-enter">
+					<h2 className="text-sm font-medium text-muted-foreground">Workspace appeals</h2>
+					<CardAdminAppeals appeals={serialize(appealRequests)} />
+				</section>
+
+				<section style={{ "--stagger": 6 }} className="flex flex-col gap-3 animate-enter">
+					<h2 className="text-sm font-medium text-muted-foreground">Admin audit log</h2>
+					<CardAdminAudit logs={serialize(auditLogs)} />
+				</section>
+
+				<section style={{ "--stagger": 7 }} className="flex flex-col gap-3 animate-enter">
 					<h2 className="text-sm font-medium text-muted-foreground">Undeliverable addresses</h2>
 					<CardUndeliverable bounces={undeliverable.bounces} traps={undeliverable.traps} />
 				</section>
 
-				<section style={{ "--stagger": 5 }} className="flex flex-col gap-3 animate-enter">
+				<section style={{ "--stagger": 8 }} className="flex flex-col gap-3 animate-enter">
 					<h2 className="text-sm font-medium text-muted-foreground">Gmail spam rates</h2>
 					<Suspense fallback={<SkeletonSesAccount />}>
 						<CardPostmaster notice={typeof postmaster === "string" ? postmaster : undefined} />

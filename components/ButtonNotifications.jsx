@@ -87,9 +87,13 @@ export default function ButtonNotifications({ variant = "sidebar" }) {
 						)}
 					</button>
 				) : (
-					<Button variant="ghost" size="icon" aria-label={label} className="data-[state=open]:bg-muted">
+					<button
+						type="button"
+						aria-label={label}
+						className="grid size-10 place-items-center rounded-full bg-card text-muted-foreground shadow-border transition-colors duration-150 outline-none hover:bg-secondary hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30 data-[state=open]:bg-secondary data-[state=open]:text-foreground"
+					>
 						{bell}
-					</Button>
+					</button>
 				)}
 			</PopoverTrigger>
 			<PopoverContent

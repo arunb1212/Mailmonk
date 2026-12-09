@@ -1,8 +1,8 @@
 "use client";
 
 import { useActionState, useEffect, useState, useTransition } from "react";
-import { Ban, CircleOff, Gauge, Gift, Loader2, MoreHorizontal, ShieldCheck } from "lucide-react";
-import { blockAccountAction, endFreePlan, giveFreePlan, saveLimits, unblockAccountAction } from "@/app/admin/actions";
+import { Ban, CircleOff, Gauge, Gift, Loader2, MoreHorizontal, ShieldCheck, Tag } from "lucide-react";
+import { blockAccountAction, endFreePlan, giveFreePlan, saveAccountMetaAction, saveLimits, unblockAccountAction } from "@/app/admin/actions";
 import InputDate from "@/components/InputDate";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,6 +17,7 @@ import {
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { formatCompact, formatNumber } from "@/lib/format";
 import { PLANS } from "@/lib/plans";
 import { toast } from "@/lib/toast";
@@ -25,6 +26,8 @@ import { toast } from "@/lib/toast";
 export default function MenuAccount({
 	accountId,
 	email,
+	planLabel,
+	adminNotes,
 	blockedBy,
 	blockReason,
 	hasLimits,
@@ -44,6 +47,10 @@ export default function MenuAccount({
 					</Button>
 				</DropdownMenuTrigger>
 				<DropdownMenuContent align="end" className="min-w-56">
+					<DropdownMenuItem onSelect={() => setDialog("meta")}>
+						<Tag />
+						Plan label &amp; notes
+					</DropdownMenuItem>
 					{hasLimits && (
 						<DropdownMenuItem onSelect={() => setDialog("limits")}>
 							<Gauge />
@@ -76,7 +83,16 @@ export default function MenuAccount({
 				</DropdownMenuContent>
 			</DropdownMenu>
 			<Dialog open={dialog !== null} onOpenChange={(isOpen) => !isOpen && setDialog(null)}>
-				<DialogContent className={dialog === "free-plan" ? "sm:max-w-md" : "sm:max-w-sm"}>
+				<DialogContent className={dialog === "free-plan" || dialog === "meta" ? "sm:max-w-md" : "sm:max-w-sm"}>
+					{dialog === "meta" && (
+						<FormAccountMeta
+							accountId={accountId}
+							email={email}
+							planLabel={planLabel}
+							adminNotes={adminNotes}
+							onDone={() => setDialog(null)}
+						/>
+					)}
 					{dialog === "free-plan" && <FormFreePlan accountId={accountId} email={email} freePlan={freePlan} onDone={() => setDialog(null)} />}
 					{dialog === "end-free-plan" && <FormEndFreePlan accountId={accountId} email={email} onDone={() => setDialog(null)} />}
 					{dialog === "block" && <FormBlock accountId={accountId} email={email} onDone={() => setDialog(null)} />}
@@ -313,5 +329,55 @@ function FieldLimit({ label, name, value, planValue }) {
 				className="tabular-nums"
 			/>
 		</div>
+	);
+}
+
+function FormAccountMeta({ accountId, email, planLabel, adminNotes, onDone }) {
+	const [state, action, isPending] = useActionState(saveAccountMetaAction, null);
+
+	useEffect(() => {
+		if (!state?.ok) return;
+		toast.success("Workspace updated");
+		onDone();
+	}, [state, onDone]);
+
+	return (
+		<form action={action} className="flex flex-col gap-4">
+			<input type="hidden" name="accountId" value={accountId} />
+			<DialogHeader>
+				<DialogTitle>Plan label &amp; internal notes</DialogTitle>
+				<DialogDescription>{email ?? "This workspace"} — visible to admins only.</DialogDescription>
+			</DialogHeader>
+			<div className="flex flex-col gap-1.5">
+				<Label htmlFor={`plan-label-${accountId}`}>Manual plan / tier label</Label>
+				<Input
+					id={`plan-label-${accountId}`}
+					name="planLabel"
+					defaultValue={planLabel ?? ""}
+					placeholder="e.g. Beta, Free, Partner, VIP"
+					maxLength={40}
+				/>
+			</div>
+			<div className="flex flex-col gap-1.5">
+				<Label htmlFor={`admin-notes-${accountId}`}>Internal ops notes</Label>
+				<Textarea
+					id={`admin-notes-${accountId}`}
+					name="adminNotes"
+					defaultValue={adminNotes ?? ""}
+					placeholder="Context on onboarding, sending expectations, or deliverability..."
+					maxLength={2000}
+					rows={4}
+				/>
+			</div>
+			{state?.error && <p className="text-sm text-destructive">{state.error}</p>}
+			<DialogFooter>
+				<DialogClose asChild>
+					<Button variant="outline">Cancel</Button>
+				</DialogClose>
+				<Button type="submit" disabled={isPending} className="min-w-20">
+					{isPending ? <Loader2 className="animate-spin" /> : "Save"}
+				</Button>
+			</DialogFooter>
+		</form>
 	);
 }

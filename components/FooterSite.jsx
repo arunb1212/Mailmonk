@@ -2,14 +2,14 @@ import Link from "next/link";
 import ButtonThemeToggle from "@/components/ButtonThemeToggle";
 import LogoWordmark from "@/components/LogoWordmark";
 import { FooterCredit, FooterNote } from "@/components/SiteExtensions";
-import { isCloud } from "@/lib/config";
+import { APP_NAME, isCloud } from "@/lib/config";
 import { currentYear } from "@/lib/format";
 import { SOURCE_URL } from "@/lib/site";
 import { siteExtensions } from "@/lib/site-extensions";
 import { cn } from "@/lib/utils";
 
 // A self-hosted server keeps the link to the source: the AGPL asks it to offer its users the code it runs. On
-// MailCheap Cloud the marketing site's columns, credit and company take its place.
+// MailMonk Cloud the marketing site's columns, credit and company take its place.
 export default function FooterSite() {
 	const cloudFooter = isCloud() ? siteExtensions.footer : null;
 	const { tagline, columns, company } = cloudFooter ?? SELF_HOSTED_FOOTER;
@@ -60,13 +60,24 @@ export default function FooterSite() {
 }
 
 const SELF_HOSTED_FOOTER = {
-	tagline: "Newsletters sent from your own server.",
+	tagline: "Calm email newsletters for teams and AI agents.",
 	columns: [
 		{
-			title: "MailCheap",
+			title: APP_NAME,
 			links: [
+				{ href: "/", label: "Overview" },
+				{ href: "/pricing", label: "Pricing" },
 				{ href: "/help", label: "Help" },
 				{ href: "/docs", label: "API and MCP" },
+				{ href: "/appeal", label: "Appeals" },
+			],
+		},
+		{
+			title: "Legal & Code",
+			links: [
+				{ href: "/terms", label: "Terms (Draft)" },
+				{ href: "/privacy", label: "Privacy (Draft)" },
+				{ href: "/aup", label: "Acceptable Use" },
 				{ href: SOURCE_URL, label: "Source code", isExternal: true },
 			],
 		},

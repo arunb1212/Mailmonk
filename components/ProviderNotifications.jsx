@@ -62,17 +62,24 @@ export default function ProviderNotifications({ initial, supportChatPath = null,
 
 	useEffect(() => {
 		let lastLook = Date.now();
+		let returnTimer = null;
 		function lookIfVisible() {
 			if (document.visibilityState !== "visible") return;
 			lastLook = Date.now();
 			look();
 		}
 		function lookOnReturn() {
-			if (Date.now() - lastLook > RETURN_LOOK_MS) lookIfVisible();
+			clearTimeout(returnTimer);
+			if (document.visibilityState !== "visible") return;
+			if (Date.now() - lastLook > RETURN_LOOK_MS) {
+				// Let the browser paint the switched tab first before firing the background refresh.
+				returnTimer = setTimeout(lookIfVisible, 150);
+			}
 		}
 		const timer = setInterval(lookIfVisible, POLL_MS);
 		document.addEventListener("visibilitychange", lookOnReturn);
 		return () => {
+			clearTimeout(returnTimer);
 			clearInterval(timer);
 			document.removeEventListener("visibilitychange", lookOnReturn);
 		};

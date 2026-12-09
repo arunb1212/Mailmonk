@@ -17,8 +17,11 @@ export const MESSAGE_STATUSES = [
 
 const messageSchema = new mongoose.Schema(
 	{
-		kind: { type: String, enum: ["campaign", "last-chance", "welcome", "confirmation", "test"], required: true },
+		kind: { type: String, enum: ["campaign", "last-chance", "welcome", "confirmation", "automation", "form", "test"], required: true },
 		campaignId: { type: mongoose.Schema.Types.ObjectId, ref: "Campaign" },
+		// An automation's email (models/Automation.js): the automation and its step.
+		automationId: { type: mongoose.Schema.Types.ObjectId, ref: "Automation" },
+		stepId: { type: mongoose.Schema.Types.ObjectId },
 		newsletterId: { type: mongoose.Schema.Types.ObjectId, ref: "Newsletter", required: true },
 		contactId: { type: mongoose.Schema.Types.ObjectId, ref: "Contact" },
 		email: { type: String, required: true, lowercase: true, trim: true },
@@ -59,6 +62,16 @@ messageSchema.index(
 	{ campaignId: 1, contactId: 1, kind: 1 },
 	{ unique: true, partialFilterExpression: { kind: "last-chance" } }
 );
+// Each email of an automation once per contact, however often its job runs.
+messageSchema.index(
+	{ automationId: 1, stepId: 1, contactId: 1 },
+	{ unique: true, partialFilterExpression: { kind: "automation" } }
+);
+// An automation's emails to a contact in the last day, and to a newsletter in the last minutes.
+messageSchema.index({ contactId: 1, createdAt: -1 }, { partialFilterExpression: { kind: "automation" } });
+messageSchema.index({ newsletterId: 1, createdAt: -1 }, { partialFilterExpression: { kind: "automation" } });
+// An automation's emails to new contacts since its steps started (lib/automations.js).
+messageSchema.index({ automationId: 1, createdAt: 1 }, { partialFilterExpression: { kind: "automation", firstSend: true } });
 messageSchema.index({ providerMessageId: 1 }, { sparse: true });
 // A contact's emails, newest first (lib/contact-emails.js), and the checks on its welcome and confirmation emails.
 messageSchema.index({ contactId: 1, _id: -1 });

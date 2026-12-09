@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { after } from "next/server";
+import { enterNewSubscriber } from "@/lib/automations";
 import { isSendingEnabled } from "@/lib/config";
 import { verifyConfirmToken } from "@/lib/confirmation";
 import { confirmContact } from "@/lib/contacts";
@@ -20,6 +21,13 @@ export async function confirmSubscription(token) {
 	const { contact, confirmed } = await confirmContact({ accountId: newsletter.accountId, ...reference, country: readCountry(await headers()) });
 	if (contact?.status !== "active") return { error: "invalid" };
 
+	if (confirmed) {
+		after(() =>
+			enterNewSubscriber({ newsletter, contact }).catch((error) =>
+				console.error(`[automations] ${contact._id} couldn't enter the newsletter's automations:`, error.message)
+			)
+		);
+	}
 	if (confirmed && isSendingEnabled()) {
 		// Skipped while the newsletter confirms signups: the confirmation was their one email.
 		after(() =>

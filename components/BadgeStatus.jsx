@@ -7,7 +7,7 @@ export default function BadgeStatus({ status, label, className, children }) {
 	return (
 		<span
 			className={cn(
-				"inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full pr-2.5 pl-2 text-xs font-medium whitespace-nowrap text-foreground/80 shadow-border",
+				"inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full bg-secondary/90 pr-2.5 pl-2 text-xs font-medium whitespace-nowrap text-foreground/85 ring-1 ring-border/70",
 				className
 			)}
 		>

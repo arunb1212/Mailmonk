@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { after } from "next/server";
 import { sendAlert } from "@/lib/alerts";
+import { enterNewSubscriber } from "@/lib/automations";
 import { isBotRequest } from "@/lib/bot-check";
 import { isSendingEnabled } from "@/lib/config";
 import { getSignupProblem, upsertContact } from "@/lib/contacts";
@@ -70,6 +71,13 @@ export async function subscribe(_state, formData) {
 		country: readCountry(requestHeaders),
 	});
 	const isPending = contact.status === "pending";
+	if (created && contact.status === "active") {
+		after(() =>
+			enterNewSubscriber({ newsletter, contact }).catch((error) =>
+				console.error(`[automations] ${contact._id} couldn't enter the newsletter's automations:`, error.message)
+			)
+		);
+	}
 	if (isSendingEnabled() && (isPending || (created && contact.status === "active"))) {
 		const queue = isPending ? queueConfirmationEmail : queueWelcomeEmail;
 		after(() =>

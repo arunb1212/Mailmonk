@@ -33,13 +33,13 @@ export default function ChartSubscribers({ current, previous }) {
 			].filter(Boolean),
 			dots: [
 				before && { y: toRatio(before.total, scale), className: "bg-muted-foreground" },
-				{ y: toRatio(day.total, scale), className: "bg-foreground" },
+				{ y: toRatio(day.total, scale), className: "bg-brand" },
 			].filter(Boolean),
 		};
 	});
 
 	return (
-		<ChartFrame scale={scale} xLabels={getXLabels(current, year, xOf)} className="h-52 sm:h-64">
+		<ChartFrame scale={scale} xLabels={getXLabels(current, year, xOf)} className="h-44 sm:h-52">
 			<div
 				role="img"
 				aria-label={`Subscribers from ${formatPoint(current[0].key, year)} to ${formatPoint(last.key, year)}: ${formatNumber(current[0].total)} to ${formatNumber(last.total)}`}
@@ -52,7 +52,7 @@ export default function ChartSubscribers({ current, previous }) {
 				>
 					<defs>
 						<linearGradient id="chart-subscribers-fill" x1="0" x2="0" y1="0" y2="1">
-							<stop offset="0%" stopColor="currentColor" stopOpacity="0.1" />
+							<stop offset="0%" stopColor="currentColor" stopOpacity="0.18" />
 							<stop offset="100%" stopColor="currentColor" stopOpacity="0" />
 						</linearGradient>
 					</defs>
@@ -65,20 +65,20 @@ export default function ChartSubscribers({ current, previous }) {
 						vectorEffect="non-scaling-stroke"
 						className="text-muted-foreground/50"
 					/>
-					<path d={areaPath(values, scale, BOX)} fill="url(#chart-subscribers-fill)" className="text-foreground" />
+					<path d={areaPath(values, scale, BOX)} fill="url(#chart-subscribers-fill)" className="text-brand" />
 					<path
 						d={linePath(values, scale, BOX)}
 						fill="none"
 						stroke="currentColor"
-						strokeWidth="2"
+						strokeWidth="2.25"
 						strokeLinecap="round"
 						strokeLinejoin="round"
 						vectorEffect="non-scaling-stroke"
-						className="text-foreground"
+						className="text-brand"
 					/>
 				</svg>
 				<span
-					className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground ring-4 ring-foreground/10"
+					className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand ring-4 ring-brand/20"
 					style={{ left: "100%", top: `${(1 - toRatio(last.total, scale)) * 100}%` }}
 				/>
 			</div>

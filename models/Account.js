@@ -3,7 +3,7 @@ import { FIELD_TYPE_IDS } from "../lib/contact-fields.js";
 import { INTERVALS, PLAN_IDS } from "../lib/plans.js";
 
 export const ACCOUNT_STATUSES = ["active", "paused"];
-export const BLOCK_SOURCES = ["admin", "rates", "campaign", "slice", "trap", "ses", "postshiba", "gmail"];
+export const BLOCK_SOURCES = ["admin", "rates", "campaign", "automation", "slice", "trap", "ses", "postshiba", "gmail"];
 
 const accountSchema = new mongoose.Schema(
 	{
@@ -139,6 +139,9 @@ const accountSchema = new mongoose.Schema(
 			until: { type: Date },
 			by: { type: String, trim: true },
 		},
+		// Admin-managed beta metadata (manually assigned tier/label and internal ops notes).
+		planLabel: { type: String, trim: true, maxlength: 40 },
+		adminNotes: { type: String, trim: true, maxlength: 2000 },
 		// The owner deleted the account (lib/account-deletion.js): it stopped at once, and its data goes for good at
 		// purgeAt unless they sign in and restore it before. Once the purge has started, it can't be restored.
 		deletion: {
