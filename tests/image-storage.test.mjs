@@ -4,7 +4,7 @@ import { withEnv } from "./helpers/app.mjs";
 import { clients, objects } from "./stubs/s3.mjs";
 import { stored as blobs } from "./stubs/vercel-blob.mjs";
 
-const { getImageStorage, getImageStorageProblem, putImage } = await import("../lib/image-storage.js");
+const { getImageStorage, getImageStorageProblem, getS3ClientConfig, putImage } = await import("../lib/image-storage.js");
 
 const S3 = {
 	IMAGES_S3_BUCKET: "mailcheap-images-test",
@@ -69,4 +69,23 @@ test("without S3, images go to Vercel Blob as before", async () => {
 		cacheControlMaxAge: 31536000,
 	});
 	assert.equal(objects.length, s3Count, "nothing went to S3");
+});
+
+test("Cloudflare R2 endpoint validates cleanly and defaults region to auto", () => {
+	assert.equal(
+		getImageStorageProblem({ ...S3, IMAGES_S3_ENDPOINT: "http://r2.invalid" }),
+		"IMAGES_S3_ENDPOINT must be an https:// URL"
+	);
+	assert.equal(
+		getImageStorageProblem({ ...S3, IMAGES_S3_ENDPOINT: "https://acct.r2.cloudflarestorage.com/" }),
+		null
+	);
+	assert.deepEqual(
+		getS3ClientConfig({ ...S3, IMAGES_S3_ENDPOINT: "https://acct.r2.cloudflarestorage.com/" }),
+		{
+			region: "auto",
+			endpoint: "https://acct.r2.cloudflarestorage.com",
+			credentials: { accessKeyId: "images-key-id", secretAccessKey: "images-secret" },
+		}
+	);
 });
