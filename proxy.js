@@ -81,6 +81,12 @@ function rewriteTo(request, pathname) {
 	return NextResponse.rewrite(url);
 }
 
+function nextWithPath(request, pathname) {
+	const headers = new Headers(request.headers);
+	headers.set("x-pathname", pathname);
+	return NextResponse.next({ request: { headers } });
+}
+
 export async function proxy(request) {
 	const { pathname } = request.nextUrl;
 	if (pathname.startsWith(BOTID_PATH_PREFIX)) return NextResponse.next();
@@ -111,8 +117,8 @@ export async function proxy(request) {
 	const hasSession = Boolean(getSessionCookie(request));
 	const { landingPath, publicPages, isPublicPath } = siteExtensions;
 	if (landingPath) {
-		if (pathname === "/") return hasSession ? NextResponse.next() : rewriteTo(request, landingPath);
-		if (pathname === landingPath) return NextResponse.redirect(new URL("/", request.url), 308);
+		if (pathname === "/") return hasSession ? nextWithPath(request, pathname) : rewriteTo(request, landingPath);
+		if (pathname === landingPath) return hasSession ? nextWithPath(request, pathname) : NextResponse.redirect(new URL("/", request.url), 308);
 	}
 	if (isCloud()) {
 		if (publicPages.includes(pathname) || isPublicPath(pathname)) return NextResponse.next();
@@ -120,7 +126,7 @@ export async function proxy(request) {
 		return rewriteTo(request, NOT_FOUND_PATH);
 	}
 	if (PUBLIC_PATHS.some((pattern) => pattern.test(pathname))) return NextResponse.next();
-	if (hasSession) return NextResponse.next();
+	if (hasSession) return nextWithPath(request, pathname);
 	if (pathname === "/") return NextResponse.redirect(new URL("/signin", request.url));
 
 	if (pathname.startsWith("/api/")) {

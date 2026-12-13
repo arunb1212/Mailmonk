@@ -162,6 +162,9 @@ describe("/", () => {
 		const user = await signIn("home@example.com");
 		assert.ok(cookieOf(user).includes("better-auth.session_token="));
 		assert.deepEqual(outcome(await visit("/", { cookie: cookieOf(user) })), { next: true });
+		if (landingPath) {
+			assert.deepEqual(outcome(await visit(landingPath, { cookie: cookieOf(user) })), { next: true });
+		}
 	});
 
 	test("the dashboard at / opens for a signed-in user, plan or not", async () => {

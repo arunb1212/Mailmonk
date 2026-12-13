@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import Link from "next/link";
-import { ArrowUpRight, Globe, KeyRound, Newspaper, Plus, ShieldCheck, Users } from "lucide-react";
+import { ArrowUpRight, ClipboardList, Globe, KeyRound, Newspaper, Plus, ShieldCheck, Users, Workflow } from "lucide-react";
 import AvatarNewsletter from "@/components/AvatarNewsletter";
 import BannerUsage from "@/components/BannerUsage";
 import ButtonNewCampaign from "@/components/ButtonNewCampaign";
@@ -20,6 +20,7 @@ import { SkeletonSends, SkeletonStats, SkeletonSubscribers } from "@/components/
 import StateEmpty from "@/components/StateEmpty";
 import { isPublishedOnWebOnly } from "@/components/TableCampaigns";
 import { Button } from "@/components/ui/button";
+import { scoped, scopedNewsletter } from "@/lib/account-scope";
 import { requireAccount } from "@/lib/auth";
 import { hasActiveSubscription } from "@/lib/account-state";
 import { listNewsletterCampaigns } from "@/lib/campaign-queries";
@@ -33,10 +34,12 @@ import { getSelectedNewsletter, openNewsletter } from "@/lib/selected-newsletter
 import { findAccountDomains } from "@/lib/sender";
 import { getOwnDomainNudge, isOwnDomainNudgeShown } from "@/lib/sender-rules";
 import { serialize } from "@/lib/serialize";
-import { OWNER_ROLE } from "@/lib/team-rules";
+import { OWNER_ROLE, hasRole } from "@/lib/team-rules";
 import { TIME_ZONE_COOKIE, resolveTimeZone, timeZoneLabel, toDateKey } from "@/lib/time-zone";
 import { getUsage, hasWelcomeEmailsOn } from "@/lib/usage";
 import { cn } from "@/lib/utils";
+import Automation from "@/models/Automation";
+import Form from "@/models/Form";
 
 // Bento overview dashboard: greeting + audience & newsletters hero, 2x2 KPI bento grid, dual-bar sending volume chart,
 // monthly quota / deliverability health meter, sender & API quick cards, subscriber trend, and searchable recent campaigns.
@@ -70,7 +73,7 @@ export default async function OverviewPage({ searchParams }) {
 			{hasPlan && <BannerUsage usage={usage} isWelcomePaused={isWelcomePaused} />}
 			<HeaderPage
 				title={`Hi, ${greetingName}`}
-				subtitle="Stay on top of your campaigns, monitor deliverability, and grow your audience."
+				subtitle="Your email workspace at a glance—write campaigns, check deliverability, and grow subscribers."
 			>
 				{selected && <ButtonPeriod period={period} todayKey={todayKey} />}
 			</HeaderPage>
@@ -150,6 +153,14 @@ export default async function OverviewPage({ searchParams }) {
 								<section style={{ "--stagger": 5 }} className="animate-enter">
 									<SenderQuickCards selected={selected} isOwner={isOwner} />
 								</section>
+
+								{hasRole(view.role, "admin") && (
+									<section style={{ "--stagger": 6 }} className="animate-enter">
+										<Suspense fallback={<div className="h-36 rounded-3xl bg-card shadow-border" />}>
+											<WorkspaceWorkflowsCard account={account} newsletterId={selected._id} />
+										</Suspense>
+									</section>
+								)}
 							</div>
 
 							<div className="flex flex-col gap-5 xl:col-span-8">
@@ -348,6 +359,66 @@ function SenderQuickCards({ selected, isOwner }) {
 					<div className="flex flex-col gap-0.5">
 						<span className="text-[11px] text-white/80">{isOwner ? "Automation ready" : "Issue editor"}</span>
 						<span className="truncate text-xs font-semibold">{isOwner ? "Manage keys →" : "Open campaigns →"}</span>
+					</div>
+				</Link>
+			</div>
+		</div>
+	);
+}
+
+async function WorkspaceWorkflowsCard({ account, newsletterId }) {
+	const [automations, forms] = await Promise.all([
+		Automation.find(scopedNewsletter(account, { deletedAt: null, newsletterId }))
+			.select({ status: 1 })
+			.lean(),
+		Form.find(scoped(account, { deletedAt: null, newsletterId }))
+			.select({ enabled: 1, stats: 1 })
+			.lean(),
+	]);
+	const activeFlows = automations.filter((item) => item.status === "on").length;
+	const unreadSubmissions = forms.reduce((sum, item) => sum + (item.stats?.unread ?? 0), 0);
+
+	return (
+		<div className="flex flex-col gap-3 rounded-3xl bg-card p-5 shadow-border">
+			<div className="flex items-center justify-between gap-2">
+				<h2 className="font-heading text-sm font-semibold">Automations &amp; Forms</h2>
+				<span className="text-xs text-muted-foreground">Quick access</span>
+			</div>
+			<div className="grid grid-cols-2 gap-3">
+				<Link
+					href="/automations"
+					className="group flex flex-col justify-between gap-3 rounded-2xl border border-border/70 bg-secondary/50 p-3.5 transition-colors hover:bg-secondary"
+				>
+					<div className="flex items-center justify-between">
+						<Workflow className="size-4 text-brand" aria-hidden="true" />
+						<span className="rounded-full bg-card px-2 py-0.5 text-[11px] font-medium text-muted-foreground tabular-nums shadow-2xs">
+							{formatNumber(activeFlows)} active
+						</span>
+					</div>
+					<div>
+						<p className="text-xs font-semibold text-foreground">Automations</p>
+						<p className="text-[11px] text-muted-foreground tabular-nums">Drip sequences · {formatNumber(automations.length)}</p>
+					</div>
+				</Link>
+
+				<Link
+					href="/forms"
+					className="group flex flex-col justify-between gap-3 rounded-2xl border border-border/70 bg-secondary/50 p-3.5 transition-colors hover:bg-secondary"
+				>
+					<div className="flex items-center justify-between">
+						<ClipboardList className="size-4 text-brand" aria-hidden="true" />
+						<span
+							className={cn(
+								"rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums",
+								unreadSubmissions > 0 ? "bg-brand/15 text-brand" : "bg-card text-muted-foreground shadow-2xs"
+							)}
+						>
+							{unreadSubmissions > 0 ? `${formatNumber(unreadSubmissions)} new` : `${formatNumber(forms.length)} active`}
+						</span>
+					</div>
+					<div>
+						<p className="text-xs font-semibold text-foreground">Website Forms</p>
+						<p className="text-[11px] text-muted-foreground tabular-nums">Signups &amp; leads · {formatNumber(forms.length)}</p>
 					</div>
 				</Link>
 			</div>

@@ -110,9 +110,9 @@ test("ADMIN_ALERT_EMAILS is where the admins' alerts are emailed, and without an
 
 test("URGENT_REPLY_TO is where replies to an owner's urgent emails go, and anything that isn't one address leaves the usual one", () => {
 	assert.equal(getUrgentReplyTo({ MAILCHEAP_CLOUD: "true", URGENT_REPLY_TO: " owner-help@example.com " }), "owner-help@example.com");
-	assert.equal(getUrgentReplyTo({ MAILCHEAP_CLOUD: "true" }), "hello@mailmonk.ai", "support's, without one");
+	assert.equal(getUrgentReplyTo({ MAILCHEAP_CLOUD: "true" }), "hello@trymailmonk.com", "support's, without one");
 	for (const value of ["owner-help", "Owner <owner-help@example.com>", "a@example.com, b@example.com", "owner help@example.com"]) {
-		assert.equal(getUrgentReplyTo({ MAILCHEAP_CLOUD: "true", URGENT_REPLY_TO: value }), "hello@mailmonk.ai", value);
+		assert.equal(getUrgentReplyTo({ MAILCHEAP_CLOUD: "true", URGENT_REPLY_TO: value }), "hello@trymailmonk.com", value);
 	}
 	assert.equal(getUrgentReplyTo({ URGENT_REPLY_TO: "owner-help@example.com" }), "owner-help@example.com", "a self-hosted server too");
 	assert.equal(getUrgentReplyTo({}), null, "else EMAIL_FROM gets the replies there");

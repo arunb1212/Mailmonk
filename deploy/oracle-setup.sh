@@ -2,9 +2,9 @@
 set -euo pipefail
 
 # Bootstrap MailMonk on an Oracle Cloud Ubuntu VPS (ARM64 Ampere A1 or AMD Micro).
-# Usage (run from repo root): sudo bash deploy/oracle-setup.sh trymaillmonk.com
+# Usage (run from repo root): sudo bash deploy/oracle-setup.sh trymailmonk.com
 
-DOMAIN="${1:-trymaillmonk.com}"
+DOMAIN="${1:-trymailmonk.com}"
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP_USER="${SUDO_USER:-$USER}"
 
@@ -23,7 +23,7 @@ fi
 
 # 2. Install Node.js 22 LTS, Caddy (automatic HTTPS), PM2, and netfilter-persistent
 apt-get update -y
-apt-get install -y curl ca-certificates gnupg debian-keyring debian-archive-keyring apt-transport-https iptables-persistent
+DEBIAN_FRONTEND=noninteractive apt-get install -y curl ca-certificates gnupg debian-keyring debian-archive-keyring apt-transport-https iptables-persistent
 
 if ! command -v node >/dev/null 2>&1 || [ "$(node -v | sed 's/v\([0-9]*\).*/\1/')" -lt 22 ]; then
 	echo "==> Installing Node.js 22 LTS"
@@ -44,10 +44,10 @@ if ! command -v pm2 >/dev/null 2>&1; then
 	npm install -g pm2
 fi
 
-# 3. Open ports 80 and 443 in Oracle Ubuntu iptables (VCN Security List ingress 80/443 must also be open in OCI Console)
+# 3. Open ports 80 and 443 in Oracle Ubuntu iptables BEFORE any REJECT rule (VCN Security List 80/443 must also be open in OCI Console)
 echo "==> Opening HTTP (80) and HTTPS (443) in iptables"
-iptables -C INPUT -m state --state NEW -p tcp --dport 80 -j ACCEPT 2>/dev/null || iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
-iptables -C INPUT -m state --state NEW -p tcp --dport 443 -j ACCEPT 2>/dev/null || iptables -I INPUT 6 -m state --state NEW -p tcp --dport 443 -j ACCEPT
+iptables -C INPUT -m state --state NEW -p tcp --dport 80 -j ACCEPT 2>/dev/null || iptables -I INPUT 2 -m state --state NEW -p tcp --dport 80 -j ACCEPT
+iptables -C INPUT -m state --state NEW -p tcp --dport 443 -j ACCEPT 2>/dev/null || iptables -I INPUT 2 -m state --state NEW -p tcp --dport 443 -j ACCEPT
 netfilter-persistent save
 
 # 4. Write Caddyfile & reload Caddy

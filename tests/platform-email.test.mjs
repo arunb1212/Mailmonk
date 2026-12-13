@@ -69,8 +69,8 @@ describe("MailMonk Cloud", () => {
 		await withEnv(POSTSHIBA_ENV, async () => assert.deepEqual(await requestCode("cloud-ps@example.com"), { email: "cloud-ps@example.com" }));
 		assert.deepEqual(added(before), { resend: 3, ses: 0, postshiba: 0, customer: 0 });
 		assert.deepEqual(platformEmails.at(-3).to, ["cloud@example.com"]);
-		assert.equal(platformEmails.at(-3).from, "MailMonk <hello@r.mailmonk.ai>", "from a subdomain, apart from mailcheap.ai");
-		assert.equal(platformEmails.at(-3).reply_to, "hello@mailmonk.ai", "replies reach support");
+		assert.equal(platformEmails.at(-3).from, "MailMonk <hello@mail.trymailmonk.com>", "from a subdomain, apart from trymailmonk.com");
+		assert.equal(platformEmails.at(-3).reply_to, "hello@trymailmonk.com", "replies reach support");
 		assert.deepEqual(platformEmails.at(-3).headers, { "OTP-Token": otpToken(platformEmails.at(-3).subject) });
 		assert.deepEqual(platformEmails.at(-2).to, ["admin@example.com"]);
 		assert.equal(platformEmails.at(-2).subject, "[MailMonk] Cloud alert");
@@ -87,9 +87,9 @@ describe("MailMonk Cloud", () => {
 		});
 		const replyTo = (subject) => platformEmails.findLast((email) => email.subject === subject).reply_to;
 		assert.equal(replyTo("[MailMonk] Blocked for the test"), "owner-help@example.com");
-		assert.equal(replyTo("[MailMonk] Warned for the test"), "hello@mailmonk.ai", "a warning");
-		assert.equal(replyTo("[MailMonk] For the admins"), "hello@mailmonk.ai", "the admins' own alerts");
-		assert.equal(platformEmails.at(-1).reply_to, "hello@mailmonk.ai", "a sign-in code");
+		assert.equal(replyTo("[MailMonk] Warned for the test"), "hello@trymailmonk.com", "a warning");
+		assert.equal(replyTo("[MailMonk] For the admins"), "hello@trymailmonk.com", "the admins' own alerts");
+		assert.equal(platformEmails.at(-1).reply_to, "hello@trymailmonk.com", "a sign-in code");
 	});
 
 	test("without RESEND_API_KEY nothing goes out: the cloud never falls back to the email provider", async () => {

@@ -4,16 +4,16 @@ import {
 	ArrowRight,
 	Bot,
 	CheckCircle2,
+	ClipboardList,
 	FileEdit,
 	Globe,
-	KeyRound,
-	MailCheck,
 	Send,
 	ShieldAlert,
 	ShieldCheck,
 	Sparkles,
 	Upload,
 	Users,
+	Workflow,
 } from "lucide-react";
 import FormWaitlist from "@/components/FormWaitlist";
 import LandingShowcase from "@/components/LandingShowcase";
@@ -21,98 +21,98 @@ import PriceCalculator from "@/components/PriceCalculator";
 import { Button } from "@/components/ui/button";
 
 export const metadata = {
-	title: "MailMonk · Calm email newsletters for teams and AI agents",
+	title: "MailMonk · Simple email newsletters, automations & API",
 	description:
-		"Import your subscribers, write clean newsletters, verify your sending domain, and send safely from one dashboard, REST API, or MCP.",
+		"Import your subscribers, write clean newsletters, automate follow-ups, capture website leads, and send safely from one clear dashboard, REST API, or MCP.",
 };
 
 const HOW_IT_WORKS = [
 	{
 		step: "01",
-		icon: Globe,
-		title: "Connect a sender domain",
+		icon: Upload,
+		title: "Import readers or embed a form",
 		description:
-			"Start sending immediately from a shared MailMonk address, or add your own domain with guided DKIM, SPF, and DMARC checks.",
+			"Upload a CSV from Mailchimp, Substack, Kit, or Beehiiv while keeping unsubscribes intact—or drop a MailMonk signup/contact form onto your site.",
 	},
 	{
 		step: "02",
-		icon: Upload,
-		title: "Import or collect subscribers",
+		icon: Globe,
+		title: "Verify your sending domain",
 		description:
-			"Upload a CSV from Mailchimp, Substack, Kit, or Beehiiv—or drop our embeddable signup form onto any website.",
+			"Start right away on a shared address or add your own domain with step-by-step DKIM, SPF, Return-Path, and DMARC checks.",
 	},
 	{
 		step: "03",
 		icon: FileEdit,
-		title: "Write & run pre-send checks",
+		title: "Write issues or build visual flows",
 		description:
-			"Compose in the calm block editor (or HTML), personalize with merge tags, send test emails, and catch broken links before launch.",
+			"Compose campaigns in the distraction-free block editor, set up automated welcome drips visually, and catch broken links before sending.",
 	},
 	{
 		step: "04",
 		icon: Send,
-		title: "Send or schedule safely",
+		title: "Send & track in your dashboard",
 		description:
-			"Launch immediately or schedule by timezone. Built-in warmup pacing, bounce guards, and one-click unsubscribe protect your sender score.",
+			"Launch immediately or schedule by time zone. Built-in warm-up pacing, bounce guards, and live open/click charts keep everything easy to follow.",
 	},
 ];
 
 const FEATURE_CARDS = [
 	{
 		icon: FileEdit,
-		title: "Editor & Pre-Send Review",
+		title: "Newsletter Editor & Safety Checks",
 		description:
-			"Write clean issues with headings, buttons, images, merge tags ({{first_name}}), custom reader fields, live previews, and automated link/content checks.",
+			"Write clean emails with headings, buttons, images, merge tags ({{first_name}}), custom reader fields, desktop/mobile previews, and link checks.",
 	},
 	{
 		icon: Users,
-		title: "Contacts, Imports & Segments",
+		title: "Subscribers, Segments & Archive",
 		description:
-			"Import from Mailchimp, Substack, Beehiiv, or CSV while preserving unsubscribes. Tag readers, filter by opens/clicks, and export CSVs anytime.",
+			"Import lists from Mailchimp, Substack, or CSV, segment readers by opens or clicks, and publish every issue to a fast themed web archive.",
+	},
+	{
+		icon: Workflow,
+		title: "Visual Drip Automations",
+		description:
+			"Design welcome series and behavior-based follow-ups visually with wait delays, open/click conditions, and automatic subscriber tags.",
 	},
 	{
 		icon: Globe,
-		title: "Custom Domains & Live DNS Health",
+		title: "Custom Domains & DNS Health",
 		description:
-			"Step-by-step DKIM and Return-Path setup, Cloudflare proxy detection, DMARC status checks, and daily monitoring that alerts before mail drops.",
+			"Guided DKIM and Return-Path setup, Cloudflare proxy detection, DMARC status checks, and scheduled monitoring that alerts before mail drops.",
 	},
 	{
-		icon: MailCheck,
-		title: "Newsletter Archive & Signup Forms",
+		icon: ClipboardList,
+		title: "Built-In Website Forms & Inbox",
 		description:
-			"Every newsletter automatically gets a fast themed public website for past issues plus a lightweight signup form embed for your own site.",
+			"Collect newsletter signups or contact/lead submissions via HTML POST, React, or iframe with instant auto-replies, alerts, and CSV exports.",
 	},
 	{
 		icon: Bot,
 		title: "REST API & Native MCP Server",
 		description:
-			"Connect ChatGPT, Claude, Cursor, or Codex in minutes via OAuth or scoped API keys (full-access or signups-only) using /api/v1 and /mcp.",
-	},
-	{
-		icon: KeyRound,
-		title: "Teams, Allowlists & Admin Console",
-		description:
-			"Invite team admins or editors per newsletter, control beta workspace access with allowlists and manual tiers, and inspect every admin audit event.",
+			"Connect ChatGPT, Claude, Cursor, or Codex in minutes via OAuth or scoped API keys using /api/v1 and /mcp—including campaigns, forms, and flows.",
 	},
 ];
 
 export default function LandingPage() {
 	return (
 		<main className="mx-auto flex w-full max-w-(--site-width) flex-col gap-16 px-4 pt-8 pb-20 sm:gap-20 sm:px-6 sm:pt-12 lg:px-8">
-			{/* Hero + Instant Waitlist + Product Preview */}
+			{/* Hero + Waitlist + Real MailMonk Dashboard Preview */}
 			<section className="grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
 				<div className="flex flex-col gap-6 lg:col-span-6">
 					<div className="inline-flex w-fit items-center gap-2 rounded-full bg-card px-3.5 py-1.5 text-xs font-medium text-foreground shadow-border">
 						<span className="size-2 rounded-full bg-brand" aria-hidden="true" />
-						Invite-only beta · Simple newsletter sending &amp; API
+						trymailmonk.com · Email newsletters, automations &amp; API
 					</div>
 
 					<div className="flex flex-col gap-4">
 						<h1 className="font-heading text-4xl leading-[1.08] font-bold tracking-tight text-balance sm:text-5xl">
-							Send calmer newsletters &amp; forms built for teams and AI agents.
+							Send calm newsletters &amp; automations from one simple dashboard.
 						</h1>
 						<p className="max-w-xl text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg">
-							MailMonk gives you everything needed to grow a list, verify your domain, write great emails, and track deliverability — from a crisp dashboard or directly through REST &amp; MCP.
+							MailMonk gives you one clear workspace to grow your subscriber list, write great campaigns, automate follow-ups, collect website signups, and protect deliverability—via dashboard, REST API, or MCP.
 						</p>
 					</div>
 
@@ -127,12 +127,12 @@ export default function LandingPage() {
 					<div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground sm:text-sm">
 						<span className="inline-flex items-center gap-1.5">
 							<CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" />
-							Free during beta onboarding
+							Pay only per email sent
 						</span>
 						<span aria-hidden="true">·</span>
 						<span className="inline-flex items-center gap-1.5">
 							<CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" />
-							Unsubscribed contacts never count toward limits
+							Campaigns, automations &amp; forms included
 						</span>
 						<span aria-hidden="true">·</span>
 						<Link href="/signin" className="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-4 hover:text-brand">
@@ -142,7 +142,7 @@ export default function LandingPage() {
 					</div>
 				</div>
 
-				{/* Right column: real app preview bento stack */}
+				{/* Right column: real Dashboard screenshot + 3 plain-English highlights */}
 				<div className="animate-enter flex flex-col gap-3.5 lg:col-span-6">
 					<div className="overflow-hidden rounded-3xl bg-card p-2.5 shadow-float transition-transform duration-300 ease-out hover:-translate-y-0.5">
 						<div className="flex items-center justify-between px-2.5 pt-1 pb-2">
@@ -159,13 +159,13 @@ export default function LandingPage() {
 								Live MailMonk Dashboard
 							</span>
 							<a href="#screenshots" className="text-xs font-medium text-muted-foreground hover:text-foreground">
-								All screens
+								All screens ↓
 							</a>
 						</div>
 						<div className="overflow-hidden rounded-2xl border border-border/60 bg-background">
 							<Image
 								src="/screenshots/overview.png"
-								alt="MailMonk dashboard showing subscriber count, campaign metrics, deliverability health, and API status"
+								alt="MailMonk dashboard showing subscriber count, campaign metrics, sending volume, deliverability health, and API quick links"
 								width={1440}
 								height={900}
 								priority
@@ -179,7 +179,7 @@ export default function LandingPage() {
 							style={{ "--stagger": 1 }}
 							className="animate-enter rounded-2xl bg-brand p-4 text-brand-foreground shadow-xs transition-transform duration-300 ease-out hover:-translate-y-0.5"
 						>
-							<p className="text-xs font-medium opacity-85">Reputation</p>
+							<p className="text-xs font-medium opacity-85">Deliverability</p>
 							<p className="mt-1 font-heading text-xl font-bold tabular-nums">Auto-pause</p>
 							<p className="mt-0.5 text-[11px] opacity-85">Stops bad sends fast</p>
 						</div>
@@ -187,9 +187,9 @@ export default function LandingPage() {
 							style={{ "--stagger": 2 }}
 							className="animate-enter rounded-2xl bg-card p-4 shadow-border transition-transform duration-300 ease-out hover:-translate-y-0.5"
 						>
-							<p className="text-xs font-medium text-muted-foreground">Imports</p>
-							<p className="mt-1 font-heading text-xl font-bold tabular-nums">1-click</p>
-							<p className="mt-0.5 text-[11px] text-muted-foreground">Mailchimp, Kit, CSV</p>
+							<p className="text-xs font-medium text-muted-foreground">Workflows</p>
+							<p className="mt-1 font-heading text-xl font-bold tabular-nums">Flows + Forms</p>
+							<p className="mt-0.5 text-[11px] text-muted-foreground">Visual drips &amp; signups</p>
 						</div>
 						<div
 							style={{ "--stagger": 3 }}
@@ -222,14 +222,14 @@ export default function LandingPage() {
 				<PriceCalculator />
 			</section>
 
-			{/* How to Send an Email — Step by step for everyone */}
+			{/* Clear 4-Step Overview for First-Time Visitors */}
 			<section id="how-to-send" className="flex flex-col gap-6 scroll-mt-20">
 				<div className="flex flex-wrap items-end justify-between gap-4">
 					<div className="flex flex-col gap-2">
-						<span className="text-xs font-semibold tracking-wider text-brand uppercase">Step-by-step workflow</span>
-						<h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">How you send your first email on MailMonk</h2>
+						<span className="text-xs font-semibold tracking-wider text-brand uppercase">Simple from day one</span>
+						<h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">How MailMonk works in 4 plain steps</h2>
 						<p className="max-w-2xl text-sm text-pretty text-muted-foreground sm:text-base">
-							You do not need an engineering team to run clean newsletters. Follow four plain steps from setup to inbox.
+							You do not need an engineering team to run newsletters, automated sequences, or signup forms. Here is the whole flow at a glance.
 						</p>
 					</div>
 					<Button asChild variant="outline" className="rounded-full">
@@ -256,13 +256,13 @@ export default function LandingPage() {
 				</div>
 			</section>
 
-			{/* Interactive Live App Screenshots */}
+			{/* Guided Dashboard & Workspace Tour */}
 			<section id="screenshots" className="flex flex-col gap-5 scroll-mt-20">
 				<div className="flex flex-col gap-2">
-					<span className="text-xs font-semibold tracking-wider text-brand uppercase">Inside the app</span>
-					<h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">Take a look around MailMonk</h2>
+					<span className="text-xs font-semibold tracking-wider text-brand uppercase">Inside the dashboard</span>
+					<h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">Take a clear tour around MailMonk</h2>
 					<p className="max-w-2xl text-sm text-pretty text-muted-foreground sm:text-base">
-						Every screenshot below is captured straight from the running application — the same workspace you get once approved.
+						Switch tabs below to inspect the live Dashboard, Campaigns list, Visual Automations, built-in Website Forms, Admin Console, and REST/MCP developer tools.
 					</p>
 				</div>
 				<LandingShowcase />
@@ -271,15 +271,14 @@ export default function LandingPage() {
 			{/* Complete Feature Bento Grid */}
 			<section id="features" className="flex flex-col gap-6 scroll-mt-20">
 				<div className="flex flex-col gap-2">
-					<span className="text-xs font-semibold tracking-wider text-brand uppercase">Every feature included</span>
-					<h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">Everything needed to write, grow, and deliver</h2>
+					<span className="text-xs font-semibold tracking-wider text-brand uppercase">Everything included</span>
+					<h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">Everything needed to write, automate, and deliver</h2>
 					<p className="max-w-2xl text-sm text-pretty text-muted-foreground sm:text-base">
-						No hidden feature walls for domains, segments, webhooks, or AI integrations.
+						No hidden feature walls for custom domains, visual automations, embedded forms, segments, or AI agent access.
 					</p>
 				</div>
 
 				<div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-					{/* Featured Coral Guardrails Card */}
 					<article className="flex flex-col justify-between gap-5 rounded-3xl bg-brand p-6 text-brand-foreground shadow-xs md:col-span-2 lg:col-span-1">
 						<div className="flex flex-col gap-3">
 							<span className="grid size-10 place-items-center rounded-2xl bg-white/20 text-white">
@@ -287,7 +286,7 @@ export default function LandingPage() {
 							</span>
 							<h3 className="font-heading text-lg font-bold tracking-tight">Deliverability First — Built In</h3>
 							<p className="text-sm leading-relaxed opacity-90">
-								MailMonk automatically pauses risky campaigns if bounce or spam rates spike, tracks global hard bounces, warms new domains gently for Gmail, and monitors Gmail Postmaster telemetry.
+								MailMonk automatically pauses risky campaigns if bounce or spam rates spike, tracks global hard bounces, warms new domains gently for Gmail, and monitors DNS health continuously.
 							</p>
 						</div>
 						<div className="flex flex-wrap gap-2 text-xs font-medium">
@@ -315,15 +314,15 @@ export default function LandingPage() {
 						<Sparkles className="size-3.5 text-brand" aria-hidden="true" />
 						Open-source AGPL · Self-hosted or Managed Beta
 					</div>
-					<h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">Ready to try MailMonk for your newsletter?</h2>
+					<h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">Ready to try MailMonk?</h2>
 					<p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-						Leave your email below to join our next onboarding wave. If an admin has already added your address to the allowlist, sign in right away.
+						Leave your email below to join our next onboarding wave. If an admin has already approved your address, sign straight in to your dashboard.
 					</p>
 					<div className="mt-1 flex flex-wrap items-center gap-3">
 						<Button asChild variant="outline" className="rounded-full">
 							<Link href="/signin">
 								<ShieldCheck className="size-4" />
-								Sign in to workspace
+								Sign in to dashboard
 							</Link>
 						</Button>
 						<Button asChild variant="outline" className="rounded-full">
