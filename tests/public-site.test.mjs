@@ -165,6 +165,13 @@ describe("/", () => {
 		if (landingPath) {
 			assert.deepEqual(outcome(await visit(landingPath, { cookie: cookieOf(user) })), { next: true });
 		}
+
+		const { GET: clearStaleSession } = await importFile("app/api/auth/stale-session/route.js");
+		const staleResponse = clearStaleSession();
+		assert.equal(staleResponse.status, 307);
+		assert.equal(staleResponse.headers.get("location"), "http://localhost:3000/");
+		const setCookies = staleResponse.headers.getSetCookie();
+		assert.ok(setCookies.some((entry) => entry.startsWith("__Secure-better-auth.session_token=;") && entry.includes("; Secure")));
 	});
 
 	test("the dashboard at / opens for a signed-in user, plan or not", async () => {

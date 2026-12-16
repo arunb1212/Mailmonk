@@ -13,7 +13,13 @@ export function GET() {
 	const response = NextResponse.redirect(new URL("/", getAppUrl()));
 	response.headers.set("Cache-Control", "no-store");
 	for (const name of SESSION_COOKIE_NAMES) {
-		response.cookies.delete(name);
+		response.cookies.set(name, "", {
+			path: "/",
+			maxAge: 0,
+			httpOnly: true,
+			sameSite: "lax",
+			secure: name.startsWith("__Secure-"),
+		});
 	}
 	return response;
 }
