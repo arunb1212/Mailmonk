@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CheckCircle2, Loader2 } from "lucide-react";
+import Mascot from "@/components/Mascot";
 
 // Interactive client renderer for hosted /f/<accessKey> forms and embeddable iframes.
 export default function FormHostedClient({ form, endpointUrl }) {
@@ -9,7 +10,7 @@ export default function FormHostedClient({ form, endpointUrl }) {
 		Object.fromEntries(
 			(form.fields ?? []).map((field) => [
 				field.key,
-				field.type === "checkbox" ? false : field.type === "select" ? (field.options?.[0] ?? "") : "",
+				field.type === "checkbox" ? false : field.type === "select" && field.required ? (field.options?.[0] ?? "") : "",
 			])
 		)
 	);
@@ -47,7 +48,11 @@ export default function FormHostedClient({ form, endpointUrl }) {
 	if (status.state === "done") {
 		return (
 			<div className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-card p-8 text-center shadow-sm">
-				<CheckCircle2 className="size-10 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+				<Mascot
+					variant="celebrate"
+					size="md"
+					fallback={<CheckCircle2 className="size-10 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />}
+				/>
 				<h2 className="text-lg font-semibold">{form.name}</h2>
 				<p className="max-w-sm text-sm text-pretty text-muted-foreground">{status.message}</p>
 				<button
@@ -116,6 +121,7 @@ export default function FormHostedClient({ form, endpointUrl }) {
 									required={field.required}
 									className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
 								>
+									{(field.options ?? []).length > 0 && !field.required && <option value="">Choose an option...</option>}
 									{(field.options ?? []).map((option) => (
 										<option key={option} value={option}>
 											{option}

@@ -10,7 +10,10 @@ export const metadata = getPageMetadata({
 	path: "/appeal",
 });
 
-export default function AppealPage() {
+export default async function AppealPage({ searchParams }) {
+	const params = (await searchParams) ?? {};
+	const initialEmail = typeof params.email === "string" ? params.email.trim().slice(0, 320) : "";
+	const initialAccountId = typeof params.accountId === "string" ? params.accountId.trim().slice(0, 64) : "";
 	return (
 		<main className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 pt-10 pb-20 sm:px-6 lg:px-8">
 			<div className="flex flex-col gap-3">
@@ -48,7 +51,7 @@ export default function AppealPage() {
 			</div>
 
 			<div className="rounded-3xl bg-card p-6 shadow-border sm:p-8">
-				<FormAppeal />
+				<FormAppeal initialEmail={initialEmail} initialAccountId={initialAccountId} />
 				<p className="mt-4 text-xs text-muted-foreground">
 					Need direct help? Email{" "}
 					<a href={`mailto:${SUPPORT_EMAIL}`} className="font-medium text-foreground underline underline-offset-4">

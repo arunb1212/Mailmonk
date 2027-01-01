@@ -63,13 +63,24 @@ function readOptions(button) {
 	});
 }
 
-test("New makes a blank draft at once until the open newsletter has a campaign, whatever the account's other newsletters have", async () => {
+test("New opens the chooser dialog for Blank or Templates even before the open newsletter has a campaign", async () => {
 	await draft(user.otherNewsletterId, { subject: "Elsewhere", previewText: "", body: "<p>Not this one</p>" });
 
 	const { button, header } = await renderPage();
 	assert.deepEqual(button.props.campaigns, []);
-	assert.match(header, /<button[^>]*>(?:(?!<\/button>)[\s\S])*New<\/button>/);
-	assert.doesNotMatch(header, /aria-haspopup="dialog"/, "no dialog to open");
+	assert.match(header, /<button[^>]*aria-haspopup="dialog"[^>]*>(?:(?!<\/button>)[\s\S])*New<\/button>/);
+});
+
+test("creating a campaign from a starter template pre-fills subject, preview text, and rich content", async () => {
+	const url = await as(user, () => catchRedirect(m.campaigns.createCampaign(user.newsletterId, "weekly-digest")));
+	const id = url.split("/").at(-1);
+	const saved = await m.Campaign.findOne({ accountId: user.accountId, _id: id }).lean();
+	assert.equal(saved.status, "draft");
+	assert.equal(saved.format, "rich");
+	assert.match(saved.subject, /Weekly Digest/);
+	assert.ok(saved.previewText.length > 0);
+	assert.match(saved.html, /<div data-button=""><a href="https:\/\/example\.com">/);
+	await m.Campaign.deleteOne({ accountId: user.accountId, _id: saved._id });
 });
 
 test("once it has one, New opens a dialog listing its campaigns to copy, sent or not, newest first", async () => {
@@ -134,7 +145,7 @@ test("a copy is a new draft of the same newsletter with the subject, preview tex
 test("the help center says what New asks, and how a draft kept for it works as a template", () => {
 	const text = renderToStaticMarkup(m.helpPage.default()).replace(/<[^>]+>/g, "");
 	assert.match(text, /Start a draft with New, on the Campaigns page\./);
-	assert.match(text, /Once you have a campaign, New asks how to start: Blank, or Copy a campaign, which lists your campaigns, sent or not\./);
+	assert.match(text, /New asks how to start: Blank, Use a template, or Copy a campaign \(once you have one\), which lists your campaigns, sent or not\./);
 	assert.match(text, /The one\s+you pick opens as a new draft with its subject, followed by \(copy\), its preview text, its content and its author\./);
 	assert.match(text, /keep a draft with its sections and your sign-off, and copy it each time: New, then\s+Copy a campaign\./);
 });

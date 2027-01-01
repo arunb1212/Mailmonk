@@ -29,12 +29,17 @@ describe("the dashboard's floating header and left rail", () => {
 		assert.ok(findElement(layout, NavSideRail));
 	});
 
-	test("NavTopBar renders the brand link without the duplicate center tab pill", () => {
+	test("NavTopBar renders the brand link without the duplicate center tab pill", async () => {
 		const html = renderToStaticMarkup(
 			createElement(TooltipProvider, null, createElement(NavTopBar, { isAdmin: false, switcher: null, notifications: null, userMenu: null }))
 		);
 		assert.match(html, /<a[^>]*href="\/"[^>]*>.*?MailMonk<\/span><\/a>/);
 		assert.doesNotMatch(html, /aria-label="Primary"/);
+		const topBar = await readFile(new URL("../components/NavTopBar.jsx", import.meta.url), "utf8");
+		assert.match(topBar, /top-\(--plan-bar-height\)/);
+		assert.match(topBar, /\bz-30\b/);
+		const rail = await readFile(new URL("../components/NavSideRail.jsx", import.meta.url), "utf8");
+		assert.match(rail, /top-\[calc\(var\(--plan-bar-height\)\+5\.5rem\)\]/);
 	});
 
 	test("NavSideRail renders theme controls and quick-nav tooltips", () => {
@@ -54,6 +59,8 @@ describe("the dashboard's floating header and left rail", () => {
 		assert.match(css, /html:has\(\[data-campaign-steps\]\)\s+\[data-side-rail\]\s*\{\s*display:\s*none;/);
 		const editor = await readFile(new URL("../components/FormCampaign.jsx", import.meta.url), "utf8");
 		assert.match(editor, /<div ref=\{rootRef\} data-campaign-steps/);
+		assert.doesNotMatch(editor, /\blg:-mt-10\b/);
+		assert.match(editor, /md:top-\[calc\(var\(--plan-bar-height\)\+4\.5rem\)\]/);
 		const layout = await readFile(new URL("../components/LayoutDashboard.jsx", import.meta.url), "utf8");
 		assert.match(layout, /has-\[\[data-campaign-steps\]\]:max-w-none/);
 

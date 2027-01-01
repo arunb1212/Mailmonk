@@ -3,7 +3,8 @@
 import { useMemo, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { ChevronDown, FileUp, Loader2, Upload } from "lucide-react";
+import Link from "next/link";
+import { ChevronDown, FileUp, Loader2, ShieldCheck, Upload } from "lucide-react";
 import Papa from "papaparse";
 import { createContactField, importContacts } from "@/app/(app)/contacts/actions";
 import BadgeStatus from "@/components/BadgeStatus";
@@ -227,6 +228,22 @@ export default function DialogImportContacts({
 						onFile={takeFile}
 						className="py-10"
 					/>
+					<div className="rounded-2xl border border-border/70 bg-secondary/40 p-3.5 text-xs leading-relaxed text-muted-foreground">
+						<p className="mb-1.5 flex items-center gap-1.5 font-medium text-foreground">
+							<ShieldCheck className="size-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+							Safe migration checklist
+						</p>
+						<ul className="flex flex-col gap-1">
+							<li>• Mailchimp, Substack, Kit &amp; beehiiv CSV exports map automatically.</li>
+							<li>• Unsubscribed, cleaned, and bounced contacts stay suppressed.</li>
+							<li>• First sends warm up gently to protect your inbox placement.</li>
+						</ul>
+						{guides.length === 0 && (
+							<Link href="/help/importing-contacts" target="_blank" rel="noopener" className="mt-2 inline-block font-medium text-foreground underline underline-offset-4">
+								Read the step-by-step import guide
+							</Link>
+						)}
+					</div>
 					<ListImportGuides guides={guides} />
 				</div>
 			);
@@ -336,6 +353,7 @@ function OverlayDrop() {
 
 function SummaryFile({ file, rowCount, contacts, hasEmail, onReplace }) {
 	const statusCounts = Object.entries(Object.groupBy(contacts, ({ status }) => status)).map(([status, group]) => [status, group.length]);
+	const suppressedCount = contacts.filter((c) => c.status === "unsubscribed" || c.status === "bounced" || c.status === "complained").length;
 	return (
 		<div className="flex flex-col gap-2.5">
 			<div className="flex min-w-0 items-center gap-3">
@@ -352,11 +370,22 @@ function SummaryFile({ file, rowCount, contacts, hasEmail, onReplace }) {
 				</Button>
 			</div>
 			{hasEmail ? (
-				<div className="flex flex-wrap gap-1.5">
-					{statusCounts.map(([status, count]) => (
-						<BadgeStatus key={status} status={status} label={`${statusLabel(status)} ${formatNumber(count)}`} className="tabular-nums" />
-					))}
-				</div>
+				<>
+					<div className="flex flex-wrap gap-1.5">
+						{statusCounts.map(([status, count]) => (
+							<BadgeStatus key={status} status={status} label={`${statusLabel(status)} ${formatNumber(count)}`} className="tabular-nums" />
+						))}
+					</div>
+					{suppressedCount > 0 && (
+						<p className="flex items-start gap-2 rounded-lg bg-emerald-500/10 px-3 py-2 text-xs text-emerald-800 dark:text-emerald-300">
+							<ShieldCheck className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+							<span>
+								{formatNumber(suppressedCount)} unsubscribed, bounced, or complained{" "}
+								{suppressedCount === 1 ? "contact stays" : "contacts stay"} suppressed — never emailed and never billed.
+							</span>
+						</p>
+					)}
+				</>
 			) : (
 				<p className="rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-400">
 					No column was recognized as the email address: pick it below.

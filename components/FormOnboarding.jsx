@@ -8,6 +8,7 @@ import ButtonSignout from "@/components/ButtonSignout";
 import IconBrand from "@/components/IconBrand";
 import LayoutSplit from "@/components/LayoutSplit";
 import LogoWordmark from "@/components/LogoWordmark";
+import Mascot from "@/components/Mascot";
 import PreviewNewsletter from "@/components/PreviewNewsletter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -75,6 +76,11 @@ export default function FormOnboarding({ defaultFromName, image, listSizes, list
 					</div>
 
 					<div key={current.key} className="mt-10 animate-enter">
+						{step === 0 && (
+							<div className="mb-5">
+								<Mascot variant="welcome" size="md" />
+							</div>
+						)}
 						<h1 className="font-display text-[2.25rem] leading-[1.08] font-[480] tracking-[-0.03em] text-balance">{current.title}</h1>
 						<p className="mt-3 text-[15px] leading-6 text-pretty text-muted-foreground">{current.hint}</p>
 

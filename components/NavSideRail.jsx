@@ -36,7 +36,7 @@ export default function NavSideRail({ isAdmin, role = OWNER_ROLE }) {
 		<aside
 			aria-label="Quick navigation"
 			data-side-rail=""
-			className="sticky top-[5.5rem] hidden shrink-0 flex-col items-center gap-3 self-start pt-1 md:flex"
+			className="sticky top-[calc(var(--plan-bar-height)+5.5rem)] hidden shrink-0 flex-col items-center gap-3 self-start pt-1 md:flex"
 		>
 			<div className="flex flex-col items-center gap-1 rounded-full bg-card p-1.5 shadow-border">
 				<Tooltip>

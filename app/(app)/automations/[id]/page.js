@@ -14,6 +14,7 @@ import { hasRole } from "@/lib/team-rules";
 import { findDefaultTestRecipients } from "@/lib/test-recipients";
 import { isObjectIdString } from "@/lib/validation";
 import Automation from "@/models/Automation";
+import Form from "@/models/Form";
 import Newsletter from "@/models/Newsletter";
 
 export const metadata = { title: "Automation" };
@@ -34,9 +35,10 @@ export default async function AutomationPage({ params }) {
 		Newsletter.findOne(scoped(account, { _id: found.newsletterId })).lean(),
 	]);
 	if (!stored) notFound();
-	const [segments, tags, testRecipients] = await Promise.all([
+	const [segments, tags, forms, testRecipients] = await Promise.all([
 		listLiveSegments(account, stored._id),
 		listContactTags(account, stored._id),
+		Form.find(scoped(account, { newsletterId: stored._id, deletedAt: null })).select({ name: 1, "contactSync.enabled": 1 }).sort({ createdAt: -1 }).lean(),
 		findDefaultTestRecipients({ account, user }),
 	]);
 	const postalAddress = getPostalAddress(stored, siteExtensions.defaultPostalAddress);
@@ -60,6 +62,7 @@ export default async function AutomationPage({ params }) {
 			sender={{ name: newsletter.name, fromName: newsletter.fromName, fromEmail: newsletter.fromEmail, imageUrl: newsletter.imageUrl }}
 			segments={segments.map(({ _id, name }) => ({ id: String(_id), name }))}
 			tags={tags}
+			forms={forms.map(({ _id, name, contactSync }) => ({ id: String(_id), name, contactSyncEnabled: Boolean(contactSync?.enabled) }))}
 			contactFields={getFieldOptions(account)}
 			testRecipients={testRecipients}
 			isSendingEnabled={isSendingEnabled()}

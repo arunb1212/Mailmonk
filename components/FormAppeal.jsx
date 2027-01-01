@@ -8,9 +8,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
 // Public human appeal form (C9) allowing paused or suspended owners to request review without signing in.
-export default function FormAppeal() {
-	const [email, setEmail] = useState("");
-	const [accountId, setAccountId] = useState("");
+export default function FormAppeal({ initialEmail = "", initialAccountId = "" }) {
+	const [email, setEmail] = useState(initialEmail);
+	const [accountId, setAccountId] = useState(initialAccountId);
 	const [summary, setSummary] = useState("");
 	const [website, setWebsite] = useState("");
 	const [status, setStatus] = useState({ type: "idle", message: "", appealId: null });

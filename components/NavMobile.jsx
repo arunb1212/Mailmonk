@@ -20,7 +20,7 @@ export default function NavMobile({ isAdmin, role, switcher, notifications, foot
 	}
 
 	return (
-		<header className="sticky top-(--plan-bar-height) z-30 flex h-14 items-center justify-between gap-2 border-b border-border/60 bg-background/95 px-3 md:hidden">
+		<header className="sticky top-(--plan-bar-height) z-30 flex h-14 items-center justify-between gap-2 border-b border-border/60 bg-background px-3 md:hidden">
 			<div className="flex min-w-0 items-center gap-2">
 				<Link
 					href="/"

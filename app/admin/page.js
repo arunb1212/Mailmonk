@@ -2,9 +2,13 @@ import { Suspense } from "react";
 import Form from "next/form";
 import Link from "next/link";
 import { Users } from "lucide-react";
+import CardAdminAbuseQueue from "@/components/CardAdminAbuseQueue";
 import CardAdminAllowlist from "@/components/CardAdminAllowlist";
 import CardAdminAppeals from "@/components/CardAdminAppeals";
 import CardAdminAudit from "@/components/CardAdminAudit";
+import CardAdminCredits from "@/components/CardAdminCredits";
+import CardAdminEnforcement from "@/components/CardAdminEnforcement";
+import CardAdminRefunds from "@/components/CardAdminRefunds";
 import CardAdminWaitlist from "@/components/CardAdminWaitlist";
 import CardPostmaster from "@/components/CardPostmaster";
 import CardSendingCapacity from "@/components/CardSendingCapacity";
@@ -24,6 +28,9 @@ import { listAccountsForAdmin } from "@/lib/accounts";
 import { listAdminAuditLogs } from "@/lib/admin-audit";
 import { getAccountTotals, getEmailStats, listAttention, listRecentCampaigns } from "@/lib/admin-stats";
 import { listAllowlistEntries, listAppealRequests, listWaitlistEntries } from "@/lib/allowlist";
+import { listCreditBalancesForAdmin } from "@/lib/credits";
+import { listEnforcementCases } from "@/lib/enforcement";
+import { listAbuseReviewQueue, listRefundRequests } from "@/lib/refunds";
 import { requireAdmin } from "@/lib/auth";
 import { LIMITS, getAdminEmails, getAllowedEmails, isCloud } from "@/lib/config";
 import { formatNumber, formatPercent } from "@/lib/format";
@@ -47,7 +54,7 @@ export default async function AdminPage({ searchParams }) {
 	const pinnedId = isObjectIdString(account) ? account : null;
 	const now = new Date();
 	const capacity = getSendingCapacity({ now });
-	const [totals, emails, campaigns, attention, accounts, pinned, undeliverable, allowlistEntries, waitlistEntries, appealRequests, auditLogs] = await Promise.all([
+	const [totals, emails, campaigns, attention, accounts, pinned, undeliverable, allowlistEntries, waitlistEntries, appealRequests, enforcementCases, creditBalances, refundRequests, abuseQueue, auditLogs] = await Promise.all([
 		getAccountTotals({ now }),
 		getEmailStats({ now }),
 		listRecentCampaigns(),
@@ -58,6 +65,10 @@ export default async function AdminPage({ searchParams }) {
 		listAllowlistEntries(),
 		listWaitlistEntries(),
 		listAppealRequests(),
+		listEnforcementCases(),
+		listCreditBalancesForAdmin(),
+		listRefundRequests(),
+		listAbuseReviewQueue(),
 		listAdminAuditLogs({ limit: 50 }),
 	]);
 	const hasPlans = isCloud();
@@ -156,6 +167,22 @@ export default async function AdminPage({ searchParams }) {
 				)}
 
 				<section style={{ "--stagger": 5 }} className="flex flex-col gap-3 animate-enter">
+					<h2 className="text-sm font-medium text-muted-foreground">Prepaid credits &amp; refunds</h2>
+					<div className="grid gap-4 lg:grid-cols-2">
+						<CardAdminCredits balances={serialize(creditBalances)} />
+						<CardAdminRefunds requests={serialize(refundRequests)} />
+					</div>
+				</section>
+
+				<section style={{ "--stagger": 6 }} className="flex flex-col gap-3 animate-enter">
+					<h2 className="text-sm font-medium text-muted-foreground">Fair-play enforcement &amp; abuse review</h2>
+					<div className="grid gap-4 lg:grid-cols-2">
+						<CardAdminEnforcement cases={serialize(enforcementCases)} />
+						<CardAdminAbuseQueue accounts={serialize(abuseQueue)} />
+					</div>
+				</section>
+
+				<section style={{ "--stagger": 6 }} className="flex flex-col gap-3 animate-enter">
 					<h2 className="text-sm font-medium text-muted-foreground">Workspace appeals</h2>
 					<CardAdminAppeals appeals={serialize(appealRequests)} />
 				</section>

@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 import Link from "next/link";
-import { CircleAlert, FlaskConical, Trash2, X } from "lucide-react";
+import { CircleAlert, FlaskConical, LayoutTemplate, Trash2, X } from "lucide-react";
 import ButtonAddField from "@/components/ButtonAddField";
 import DialogSendTest from "@/components/DialogSendTest";
 import EditorEmail from "@/components/EditorEmail";
@@ -23,9 +23,10 @@ import {
 	TRIGGER_LABELS,
 	TRIGGER_TYPES,
 } from "@/lib/automation-rules";
+import { CAMPAIGN_TEMPLATES, getCampaignTemplate } from "@/lib/campaign-templates";
 import { MAX_FIELD_TEXT } from "@/lib/contact-fields";
 import { formatNumber, formatRate } from "@/lib/format";
-import { isHtmlDocument } from "@/lib/render-email";
+import { hasContent, isHtmlDocument } from "@/lib/render-email";
 import { REVIEW_REPLY } from "@/lib/review-reply";
 import { usePaywall } from "@/lib/use-paywall";
 import { cn } from "@/lib/utils";
@@ -63,7 +64,7 @@ export default function PanelAutomationStep({ selection, revision, onClose, ...p
 			className="absolute inset-y-0 right-0 z-20 flex w-full flex-col border-l border-border/60 bg-background shadow-float duration-200 animate-in slide-in-from-right-8 fade-in-0 sm:max-w-xl motion-reduce:animate-none"
 		>
 			<header className="flex h-14 shrink-0 items-center gap-3 border-b border-border/60 px-4">
-				<IconStep icon={look.icon} className="size-8 rounded-lg [&_svg]:size-4" />
+				<IconStep icon={look.icon} role={selection.type} className="size-8 rounded-lg [&_svg]:size-4" />
 				<h2 className="font-medium">{title}</h2>
 				<Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Close" className="ml-auto">
 					<X />
@@ -154,14 +155,18 @@ function Note({ children }) {
 
 const TRIGGER_HINTS = {
 	joined: (confirms) => (confirms ? "Signs up and confirms their address" : "Signs up on your website, your form or through the API"),
+	form_submitted: () => "Submits one of your MailMonk website forms (all forms or a specific one)",
 	tagged: () => "Gets a tag, one contact at a time: a lead magnet, a purchase",
 	clicked: () => "Clicks a link in one of your issues, any link or one you pick",
 	added: () => "You add them from their page, or an app adds them through the API",
 };
 
-function EditTrigger({ trigger, onTriggerChange, segments, tags, confirms }) {
+const ANY_FORM = "__any__";
+
+function EditTrigger({ trigger, onTriggerChange, segments, tags, forms = [], confirms }) {
 	const linkId = useId();
 	const [isNarrowed, setIsNarrowed] = useState(Boolean(trigger.segment));
+	const selectedForm = trigger.form ? (forms.find((item) => item.id === trigger.form) ?? null) : null;
 
 	function narrow(value) {
 		setIsNarrowed(value);
@@ -176,6 +181,55 @@ function EditTrigger({ trigger, onTriggerChange, segments, tags, confirms }) {
 				onChange={(type) => onTriggerChange({ type })}
 				options={TRIGGER_TYPES.map((type) => ({ value: type, icon: TRIGGER_ICONS[type], label: TRIGGER_LABELS[type], hint: TRIGGER_HINTS[type](confirms) }))}
 			/>
+			{trigger.type === "form_submitted" && (
+				<div className="flex flex-col gap-2">
+					<span className="text-sm font-medium">Which website form</span>
+					{forms.length === 0 ? (
+						<p className="rounded-xl bg-muted/50 p-3 text-xs text-pretty text-muted-foreground">
+							You have no website forms yet.{" "}
+							<Link href="/forms" className="font-medium text-foreground underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground">
+								Create a form
+							</Link>{" "}
+							to connect lead capture with this automation.
+						</p>
+					) : (
+						<>
+							<Select
+								value={trigger.form ?? ANY_FORM}
+								onValueChange={(value) => onTriggerChange({ form: value === ANY_FORM ? null : value })}
+							>
+								<SelectTrigger aria-label="Which website form" className="w-full">
+									<SelectValue />
+								</SelectTrigger>
+								<SelectContent>
+									<SelectItem value={ANY_FORM}>Any website form</SelectItem>
+									{forms.map(({ id, name }) => (
+										<SelectItem key={id} value={id}>
+											{name}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
+							{selectedForm && !selectedForm.contactSyncEnabled ? (
+								<p className={cn("flex items-start gap-2 rounded-xl px-3 py-2.5 text-xs text-pretty", PROBLEM_TONES.warning)}>
+									<CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+									<span>
+										Contact Sync is off on &ldquo;{selectedForm.name}&rdquo;.{" "}
+										<Link href={`/forms/${selectedForm.id}`} className="font-medium underline underline-offset-4">
+											Enable Contact Sync
+										</Link>{" "}
+										so new submitters become active contacts and enter this flow.
+									</span>
+								</p>
+							) : (
+								<p className="text-xs text-pretty text-muted-foreground">
+									Runs for active contacts who submit {selectedForm ? `"${selectedForm.name}"` : "any website form"} on this newsletter.
+								</p>
+							)}
+						</>
+					)}
+				</div>
+			)}
 			{trigger.type === "tagged" && (
 				<div className="flex flex-col gap-2">
 					<span className="text-sm font-medium">The tag</span>
@@ -449,6 +503,8 @@ function EditEmail({ selection, automationId, onStepChange, onRemove, newsletter
 	const paywall = usePaywall();
 	const hasPlan = paywall?.hasPlan ?? true;
 	const [isTestOpen, setIsTestOpen] = useState(false);
+	const [editorVersion, setEditorVersion] = useState(0);
+	const [pendingTemplateId, setPendingTemplateId] = useState(null);
 	const testButtonRef = useRef(null);
 	// A complete HTML email, from the API, goes out as it is: its HTML is what there is to edit, while it's open.
 	const [format] = useState(() => (isHtmlDocument(step.content) ? "html" : "rich"));
@@ -462,10 +518,26 @@ function EditEmail({ selection, automationId, onStepChange, onRemove, newsletter
 		});
 	}
 
+	function applyTemplate(templateId) {
+		const tpl = getCampaignTemplate(templateId);
+		if (!tpl) return;
+		change({ subject: tpl.subject, previewText: tpl.previewText, content: tpl.content });
+		setEditorVersion((v) => v + 1);
+		setPendingTemplateId(null);
+	}
+
+	function pickTemplate(templateId) {
+		const hasExisting = Boolean(step.subject?.trim()) || hasContent(step.content ?? "");
+		if (!hasExisting) return void applyTemplate(templateId);
+		setPendingTemplateId(templateId);
+	}
+
 	function openTest() {
 		if (!hasPlan) return paywall.open("test");
 		setIsTestOpen(true);
 	}
+
+	const pendingTemplate = pendingTemplateId ? getCampaignTemplate(pendingTemplateId) : null;
 
 	return (
 		<>
@@ -488,8 +560,42 @@ function EditEmail({ selection, automationId, onStepChange, onRemove, newsletter
 					]}
 				/>
 			)}
+			<div className="flex flex-col gap-2">
+				<div className="flex items-center justify-between gap-3 rounded-xl bg-muted/50 px-3 py-2">
+					<span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+						<LayoutTemplate className="size-3.5 text-brand" aria-hidden="true" />
+						Starter template
+					</span>
+					<Select value="" onValueChange={pickTemplate}>
+						<SelectTrigger aria-label="Load starter template" className="h-8 w-52 bg-background text-xs">
+							<SelectValue placeholder="Choose a template…" />
+						</SelectTrigger>
+						<SelectContent>
+							{CAMPAIGN_TEMPLATES.map((tpl) => (
+								<SelectItem key={tpl.id} value={tpl.id}>
+									{tpl.name}
+								</SelectItem>
+							))}
+						</SelectContent>
+					</Select>
+				</div>
+				{pendingTemplate && (
+					<div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand/30 bg-brand/[0.04] px-3 py-2 text-xs">
+						<span>Replace current subject and body with &ldquo;{pendingTemplate.name}&rdquo;?</span>
+						<span className="flex items-center gap-1.5">
+							<Button type="button" size="sm" variant="default" onClick={() => applyTemplate(pendingTemplate.id)} className="h-7 px-2.5 text-xs">
+								Replace
+							</Button>
+							<Button type="button" size="sm" variant="ghost" onClick={() => setPendingTemplateId(null)} className="h-7 px-2 text-xs">
+								Cancel
+							</Button>
+						</span>
+					</div>
+				)}
+			</div>
 			<section className="divide-y divide-border/60 overflow-hidden rounded-xl bg-card shadow-border">
 				<EditorEmail
+					key={`editor-${step.id}-${editorVersion}`}
 					name={`email-${step.id}`}
 					email={email}
 					onChange={change}

@@ -18,6 +18,9 @@ import { requireAdmin } from "@/lib/auth";
 import { grantFreePlan, revokeFreePlan } from "@/lib/billing";
 import { isCloud } from "@/lib/config";
 import { approveAutomationEmailReview, approveReview, approveSignupEmailReview, rejectAutomationEmailReview, rejectReview, rejectSignupEmailReview } from "@/lib/content-review-decisions";
+import { adjustCredits, refundCredits, topUpCredits } from "@/lib/credits";
+import { transitionEnforcement } from "@/lib/enforcement";
+import { decideAbuseReview, decideRefundRequest } from "@/lib/refunds";
 import { getGlobalSuppression, removeGlobalSuppression } from "@/lib/global-suppressions";
 import { getPlan } from "@/lib/plans";
 import { serialize } from "@/lib/serialize";
@@ -324,6 +327,49 @@ export async function endFreePlan(accountId) {
 	console.info(`[admin] ${admin.email} ended the free plan of account ${accountId}`);
 	revalidatePath("/admin");
 	return { ok: true };
+}
+
+// Approves or rejects a pro-rated unused credit refund request (C10).
+export async function decideRefundAction(requestId, decision) {
+	const admin = await requireAdmin();
+	const result = await decideRefundRequest({ admin, requestId, decision });
+	if (result.ok) {
+		revalidatePath("/admin");
+		revalidatePath("/billing");
+	}
+	return result;
+}
+
+// Updates a workspace's public signup abuse review state (C15).
+export async function decideAbuseReviewAction({ accountId, status, note }) {
+	const admin = await requireAdmin();
+	const result = await decideAbuseReview({ admin, accountId, status, note });
+	if (result.ok) revalidatePath("/admin");
+	return result;
+}
+
+// Records a manual top-up, goodwill adjustment, or refund in the append-only credit ledger (C4).
+export async function addCreditEntryAction({ accountId, mode, credits, currency, referenceId, reason }) {
+	const admin = await requireAdmin();
+	const opts = { accountId, credits, currency, referenceId, reason, actor: admin.email };
+	let result;
+	if (mode === "TOPUP") result = await topUpCredits({ ...opts, idempotencyKey: referenceId ? `topup:${referenceId}` : undefined });
+	else if (mode === "ADJUSTMENT") result = await adjustCredits(opts);
+	else if (mode === "REFUND") result = await refundCredits({ ...opts, idempotencyKey: referenceId ? `refund:${referenceId}` : undefined });
+	else return { error: "Invalid credit entry type" };
+	if (result.ok) {
+		revalidatePath("/admin");
+		revalidatePath("/billing");
+	}
+	return result;
+}
+
+// Moves an account through the fair-play enforcement ladder (C7): warned -> paused -> suspended -> reinstated.
+export async function transitionEnforcementAction(input) {
+	const admin = await requireAdmin();
+	const result = await transitionEnforcement({ ...input, actor: admin.email });
+	if (result.ok) revalidatePath("/admin");
+	return result;
 }
 
 // The never-email list's entry for an address. The address is a reader's, so the logs never name it.

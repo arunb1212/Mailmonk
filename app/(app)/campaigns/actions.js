@@ -18,8 +18,11 @@ function refresh(id) {
 	if (id) revalidatePath(`/campaigns/${id}`);
 }
 
-export async function createCampaign(newsletterId) {
-	const { output, failure } = await runDashboardAction("create_campaign", { newsletter: String(newsletterId ?? "") });
+export async function createCampaign(newsletterId, templateId) {
+	const { output, failure } = await runDashboardAction("create_campaign", {
+		newsletter: String(newsletterId ?? ""),
+		...(templateId && { template: String(templateId) }),
+	});
 	if (failure) return toFormError(failure);
 	revalidatePath("/campaigns");
 	redirect(`/campaigns/${output.id}`);

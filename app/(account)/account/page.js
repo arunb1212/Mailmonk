@@ -3,6 +3,7 @@ import { ArrowUpRight, CreditCard, Lock, Send } from "lucide-react";
 import { openBillingPortal } from "@/app/(account)/billing/actions";
 import AvatarUser from "@/components/AvatarUser";
 import BadgeStatus from "@/components/BadgeStatus";
+import CardMascotSetting from "@/components/CardMascotSetting";
 import CardSettings, { RowSettings } from "@/components/CardSettings";
 import { getPlanDetails } from "@/components/CardSubscription";
 import DialogDeleteAccount from "@/components/DialogDeleteAccount";
@@ -43,6 +44,7 @@ export default async function AccountPage() {
 						</span>
 					</RowSettings>
 				</CardSettings>
+				<CardMascotSetting stagger={2} />
 				{isCloud() && <CardBilling account={account} />}
 				<CardDelete email={user.email} blockers={blockers} cancelAt={account.cancelAt} />
 			</div>

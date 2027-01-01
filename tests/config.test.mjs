@@ -4,12 +4,23 @@ import { getAdminAlertEmails, getAdminEmails, getConfigProblems, getUrgentReplyT
 import { register } from "../instrumentation.js";
 
 const STRONG = { BETTER_AUTH_SECRET: "s".repeat(32), SUPPRESSION_HASH_KEY: "k".repeat(32) };
-const CLOUD = { ...STRONG, MAILCHEAP_CLOUD: "true", STRIPE_SECRET_KEY: "sk_live_x", STRIPE_WEBHOOK_SECRET: "whsec_x", RESEND_API_KEY: "re_x" };
+const CLOUD = { ...STRONG, MAILCHEAP_CLOUD: "true", DODO_PAYMENTS_API_KEY: "dodo_live_x", DODO_PAYMENTS_WEBHOOK_KEY: "whsec_dodo_x", RESEND_API_KEY: "re_x" };
+const STRIPE_CLOUD = { ...STRONG, MAILCHEAP_CLOUD: "true", STRIPE_SECRET_KEY: "sk_live_x", STRIPE_WEBHOOK_SECRET: "whsec_x", RESEND_API_KEY: "re_x" };
 
 async function withEnv(values, run) {
 	const previous = { ...process.env };
 	try {
-		for (const name of ["MAILCHEAP_CLOUD", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "RESEND_API_KEY"]) delete process.env[name];
+		for (const name of [
+			"MAILCHEAP_CLOUD",
+			"PAYMENT_PROVIDER",
+			"DODO_PAYMENTS_API_KEY",
+			"DODO_PAYMENTS_WEBHOOK_KEY",
+			"STRIPE_SECRET_KEY",
+			"STRIPE_WEBHOOK_SECRET",
+			"RESEND_API_KEY",
+		]) {
+			delete process.env[name];
+		}
 		Object.assign(process.env, values);
 		return await run();
 	} finally {
@@ -38,22 +49,27 @@ test("the server doesn't start with a short secret or hash key", () =>
 		assert.throws(register, /MailMonk can't start\. BETTER_AUTH_SECRET must be at least 32 characters/);
 	}));
 
-test("MailMonk Cloud needs both Stripe keys and RESEND_API_KEY; a self-hosted server needs none of them", () => {
+test("MailMonk Cloud defaults to Dodo Payments and keeps Stripe reversible; a self-hosted server needs none of them", () => {
 	assert.deepEqual(getConfigProblems(CLOUD), []);
-	for (const name of ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "RESEND_API_KEY"]) {
+	assert.deepEqual(getConfigProblems(STRIPE_CLOUD), []);
+	for (const name of ["DODO_PAYMENTS_API_KEY", "DODO_PAYMENTS_WEBHOOK_KEY", "RESEND_API_KEY"]) {
 		const problems = getConfigProblems({ ...CLOUD, [name]: " " });
 		assert.equal(problems.length, 1, name);
 		assert.match(problems[0], new RegExp(`MAILCHEAP_CLOUD is true, so ${name} has to be set`));
 	}
 	assert.match(
 		getConfigProblems({ ...STRONG, MAILCHEAP_CLOUD: "true" })[0],
+		/so DODO_PAYMENTS_API_KEY, DODO_PAYMENTS_WEBHOOK_KEY, RESEND_API_KEY have to be set: the cloud bills through Dodo Payments and sends its own emails through Resend/
+	);
+	assert.match(
+		getConfigProblems({ ...STRONG, MAILCHEAP_CLOUD: "true", PAYMENT_PROVIDER: "stripe" })[0],
 		/so STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, RESEND_API_KEY have to be set: the cloud bills through Stripe and sends its own emails through Resend/
 	);
-	assert.deepEqual(getConfigProblems(STRONG), [], "self-hosted: no Stripe, no Resend");
+	assert.deepEqual(getConfigProblems(STRONG), [], "self-hosted: no billing, no Resend");
 	assert.deepEqual(getConfigProblems({ ...STRONG, MAILCHEAP_CLOUD: "yes" }), [], "only exactly true is the cloud");
 });
 
-test("the cloud refuses to start without Stripe or Resend, and its health check fails with the reason", async () => {
+test("the cloud refuses to start without Dodo or Resend, and its health check fails with the reason", async () => {
 	const { GET } = await import("../app/api/health/route.js");
 	await withEnv(CLOUD, async () => {
 		assert.doesNotThrow(register);
@@ -62,14 +78,14 @@ test("the cloud refuses to start without Stripe or Resend, and its health check 
 		assert.deepEqual(await healthy.json(), { ok: true });
 		assert.equal(healthy.headers.get("cache-control"), "no-store");
 
-		delete process.env.STRIPE_SECRET_KEY;
-		assert.throws(register, /MailMonk can't start\. MAILCHEAP_CLOUD is true, so STRIPE_SECRET_KEY has to be set/);
+		delete process.env.DODO_PAYMENTS_API_KEY;
+		assert.throws(register, /MailMonk can't start\. MAILCHEAP_CLOUD is true, so DODO_PAYMENTS_API_KEY has to be set/);
 		const failing = await GET();
 		assert.equal(failing.status, 503);
 		const body = await failing.json();
 		assert.equal(body.ok, false);
-		assert.match(body.problems[0], /STRIPE_SECRET_KEY has to be set/);
-		assert.equal(JSON.stringify(body).includes("whsec_x") || JSON.stringify(body).includes("re_x"), false, "never a value");
+		assert.match(body.problems[0], /DODO_PAYMENTS_API_KEY has to be set/);
+		assert.equal(JSON.stringify(body).includes("whsec_dodo_x") || JSON.stringify(body).includes("re_x"), false, "never a value");
 	});
 });
 

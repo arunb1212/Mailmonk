@@ -508,13 +508,13 @@ export default function FormCampaign({
 	);
 
 	return (
-		<div ref={rootRef} data-campaign-steps className="pb-(--step-bar-space) lg:pb-0">
+		<div ref={rootRef} data-campaign-steps className="px-4 pt-3 pb-(--step-bar-space) md:px-6 lg:px-7 lg:pt-0 lg:pb-10">
 			{/* Phones and tablets: the title and the menu first, then the steps, which stick under the top bar. */}
 			<div className="mb-4 flex items-center gap-2 animate-enter lg:hidden">
 				{title}
 				{menu}
 			</div>
-			<header className="sticky top-[calc(var(--plan-bar-height)+3.5rem)] z-20 -mx-4 mb-6 border-b border-border/60 bg-background/80 px-4 py-2 backdrop-blur-md md:top-(--plan-bar-height) md:-mx-10 md:px-10 lg:-mt-10 lg:mb-8 lg:grid lg:h-16 lg:grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] lg:items-center lg:gap-6 lg:border-b-0 lg:py-0">
+			<header className="sticky top-[calc(var(--plan-bar-height)+3.5rem)] z-20 -mx-4 mb-6 border-b border-border/60 bg-background px-4 py-2 md:top-[calc(var(--plan-bar-height)+4.5rem)] md:-mx-6 md:px-6 lg:-mx-7 lg:mb-8 lg:grid lg:h-16 lg:grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] lg:items-center lg:gap-6 lg:border-b-0 lg:px-7 lg:py-0">
 				<div className="hidden min-w-0 lg:flex">{title}</div>
 				<NavSteps step={step} onStep={goToStep} />
 				<div className="hidden min-w-0 items-center justify-end gap-2 lg:flex">

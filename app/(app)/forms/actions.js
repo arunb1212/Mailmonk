@@ -2,10 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { runAccountAction, runDashboardAction, toFormError } from "@/lib/actions/dashboard";
-import { getSharedDomain } from "@/lib/config";
-import { findAccountDomains } from "@/lib/sender";
-import { getSelectedNewsletter, saveSelectedNewsletter } from "@/lib/selected-newsletter";
+import { runDashboardAction, toFormError } from "@/lib/actions/dashboard";
 
 function refresh(id) {
 	revalidatePath("/forms");
@@ -13,26 +10,8 @@ function refresh(id) {
 }
 
 export async function createForm(newsletterId, template, name) {
-	let targetId = newsletterId ? String(newsletterId) : "";
-	if (!targetId) {
-		const view = await getSelectedNewsletter();
-		if (view.selected) {
-			targetId = String(view.selected._id);
-		} else {
-			const sharedDomain = getSharedDomain();
-			const domains = sharedDomain ? [] : await findAccountDomains(view.ownAccount._id);
-			const fromEmail = !sharedDomain && domains[0]?.domain ? `hi@${domains[0].domain}` : undefined;
-			const { output: newsletter, failure: nlFailure } = await runAccountAction("create_newsletter", {
-				name: "Default workspace",
-				...(fromEmail && { fromEmail }),
-			});
-			if (nlFailure) return toFormError(nlFailure);
-			await saveSelectedNewsletter(newsletter.id);
-			targetId = String(newsletter.id);
-		}
-	}
 	const { output, failure } = await runDashboardAction("create_form", {
-		newsletter: targetId,
+		...(newsletterId && { newsletter: String(newsletterId) }),
 		...(template && { template: String(template) }),
 		...(name && { name: String(name) }),
 	});

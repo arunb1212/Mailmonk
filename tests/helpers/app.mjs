@@ -12,6 +12,7 @@ export const telegramMessages = [];
 export const openaiRequests = [];
 let openaiHandler = null;
 let stripeHandler = null;
+let dodoHandler = null;
 let rdapHandler = null;
 let telegramAnswer = null;
 let visitor = 0;
@@ -46,6 +47,18 @@ function installFetch() {
 			if (!registeredAt) return new Response(null, { status: 404 });
 			return Response.json({ events: [{ eventAction: "registration", eventDate: new Date(registeredAt).toISOString() }] });
 		}
+		if (url.startsWith("https://test.dodopayments.com/") || url.startsWith("https://live.dodopayments.com/")) {
+			const { pathname, searchParams } = new URL(url);
+			const body = typeof init.body === "string" && init.body ? JSON.parse(init.body) : null;
+			const request = { method: init.method ?? "GET", path: pathname, query: searchParams, body, headers: new Headers(init.headers) };
+			const result = await dodoHandler?.(request);
+			if (!result) throw new Error(`Unexpected Dodo request: ${request.method} ${url}`);
+			if (result instanceof Response) return result;
+			return Response.json(result?.error ? { message: result.error } : result, {
+				status: result?.error ? (result.status ?? 400) : 200,
+				headers: { "x-request-id": "dodo_req_test" },
+			});
+		}
 		if (url.startsWith("https://api.stripe.com/")) {
 			const { pathname, searchParams } = new URL(url);
 			const body = new URLSearchParams(typeof init.body === "string" ? init.body : "");
@@ -63,6 +76,10 @@ function installFetch() {
 
 export function mockStripe(handler) {
 	stripeHandler = handler;
+}
+
+export function mockDodo(handler) {
+	dodoHandler = handler;
 }
 
 // What blocking and unblocking an account with a plan ask of Stripe (lib/billing-pause.js), when the test's handler

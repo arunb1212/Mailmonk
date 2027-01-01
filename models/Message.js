@@ -17,7 +17,7 @@ export const MESSAGE_STATUSES = [
 
 const messageSchema = new mongoose.Schema(
 	{
-		kind: { type: String, enum: ["campaign", "last-chance", "welcome", "confirmation", "automation", "form", "test"], required: true },
+		kind: { type: String, enum: ["campaign", "last-chance", "welcome", "confirmation", "automation", "form", "transactional", "test"], required: true },
 		campaignId: { type: mongoose.Schema.Types.ObjectId, ref: "Campaign" },
 		// An automation's email (models/Automation.js): the automation and its step.
 		automationId: { type: mongoose.Schema.Types.ObjectId, ref: "Automation" },

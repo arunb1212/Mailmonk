@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { verifyCaptchaToken } from "@/lib/captcha";
 import { APP_NAME } from "@/lib/config";
 import { connectDb } from "@/lib/db";
 import { canSendPlatformEmail, sendPlatformEmail } from "@/lib/platform-email";
@@ -35,6 +36,11 @@ export async function POST(request) {
 	const ip = getClientIp(request.headers);
 	if ((await isRateLimited({ ...WAITLIST_PER_IP, key: ip })) || (await isRateLimited({ ...WAITLIST_PER_EMAIL, key: email }))) {
 		return NextResponse.json({ error: "Too many waitlist requests. Please try again in 15 minutes." }, { status: 429 });
+	}
+
+	const captcha = await verifyCaptchaToken({ token: body.captchaToken, ip });
+	if (!captcha.ok) {
+		return NextResponse.json({ error: captcha.error }, { status: 400 });
 	}
 
 	const currentTool = String(body.currentTool ?? "").trim().slice(0, MAX_TOOL_LENGTH) || undefined;

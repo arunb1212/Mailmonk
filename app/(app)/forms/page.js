@@ -6,28 +6,21 @@ import HeaderPage from "@/components/HeaderPage";
 import StateEmpty from "@/components/StateEmpty";
 import { Button } from "@/components/ui/button";
 import { runAction } from "@/lib/actions/run-action";
-import { getSharedDomain } from "@/lib/config";
 import { formatNumber } from "@/lib/format";
-import { findAccountDomains } from "@/lib/sender";
 import { requireRole } from "@/lib/selected-newsletter";
 
 export const metadata = { title: "Forms" };
 
 // Custom forms (C17): Web3Forms-style forms with custom fields, hosted/embed endpoints, alert emails, and inbox.
 export default async function FormsPage() {
-	const { user, account, ownAccount, selected } = await requireRole("admin");
+	const { user, account, selected } = await requireRole("admin");
 	const newsletterId = selected ? String(selected._id) : null;
-	const [formsResult, domains] = await Promise.all([
-		newsletterId
-			? runAction("list_forms", { account, user, input: { newsletter: newsletterId }, via: "dashboard" })
-			: { forms: [] },
-		newsletterId || getSharedDomain() ? [] : findAccountDomains(ownAccount._id),
-	]);
-	const { forms } = formsResult;
-	const canAutoCreate = Boolean(newsletterId || getSharedDomain() || domains.length > 0);
+	const { forms } = newsletterId
+		? await runAction("list_forms", { account, user, input: { newsletter: newsletterId }, via: "dashboard" })
+		: { forms: [] };
 
 	const newForm = (
-		<DialogNewForm newsletterId={newsletterId} canAutoCreate={canAutoCreate}>
+		<DialogNewForm newsletterId={newsletterId}>
 			<Button>
 				<Plus data-icon="inline-start" />
 				New form

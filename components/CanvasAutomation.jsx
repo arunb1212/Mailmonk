@@ -3,11 +3,11 @@
 import "@xyflow/react/dist/base.css";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
-import { Background, BackgroundVariant, Panel, ReactFlow, ReactFlowProvider, useReactFlow } from "@xyflow/react";
-import { ChevronLeft, CircleAlert, Loader2, Maximize, Minus, MoreHorizontal, Plus, Redo2, Trash2, Undo2, Users } from "lucide-react";
+import { Background, BackgroundVariant, MiniMap, Panel, ReactFlow, ReactFlowProvider, useReactFlow } from "@xyflow/react";
+import { ChevronLeft, CircleAlert, Loader2, Map as MapIcon, Maximize, Minus, MoreHorizontal, Play, Plus, Redo2, Trash2, Undo2, Users, X } from "lucide-react";
 import { deleteAutomation, saveAutomation, sendAutomationTest, turnOffAutomation, turnOnAutomation } from "@/app/(app)/automations/actions";
 import BadgeStatus from "@/components/BadgeStatus";
-import { BRANCH_PLUS_OFFSET, EDGE_TYPES, NODE_SIZES, NODE_TYPES, PROBLEM_TONES, STEP_LOOKS } from "@/components/NodesAutomation";
+import { BRANCH_PLUS_OFFSET, EDGE_TYPES, NODE_SIZES, NODE_TYPES, PROBLEM_TONES, ROLE_BADGE_CLASSES, STEP_LOOKS } from "@/components/NodesAutomation";
 import PanelAutomationStep from "@/components/PanelAutomationStep";
 import SheetAutomationPeople from "@/components/SheetAutomationPeople";
 import StatusSaved from "@/components/StatusSaved";
@@ -36,6 +36,7 @@ import {
 	toStepTree,
 } from "@/lib/automation-rules";
 import { getCanvasKeyAction } from "@/lib/canvas-keys";
+import { simulateAutomationPath } from "@/lib/automation-simulator";
 import { formatCount, formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { useAutosave } from "@/lib/use-autosave";
@@ -72,7 +73,7 @@ export default function CanvasAutomation(props) {
 	);
 }
 
-function Builder({ automation, newsletter, previewNewsletter, sender, segments, tags, contactFields, testRecipients, isSendingEnabled, confirms }) {
+function Builder({ automation, newsletter, previewNewsletter, sender, segments, tags, forms = [], contactFields, testRecipients, isSendingEnabled, confirms }) {
 	useCollapsedSidebar();
 	const paywall = usePaywall();
 	const flow = useReactFlow();
@@ -86,6 +87,9 @@ function Builder({ automation, newsletter, previewNewsletter, sender, segments, 
 	const [removing, setRemoving] = useState(null);
 	const [isPeopleOpen, setIsPeopleOpen] = useState(false);
 	const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+	const [isMiniMapOpen, setIsMiniMapOpen] = useState(false);
+	const [isSimulating, setIsSimulating] = useState(false);
+	const [simInput, setSimInput] = useState({ assumedOpened: true, assumedClicked: true, subscriberTags: [], subscriberSegmentIds: [] });
 	const [isSwitching, startSwitching] = useTransition();
 	const [isDeleting, startDeleting] = useTransition();
 	const isOn = server.status === "on";
@@ -113,7 +117,12 @@ function Builder({ automation, newsletter, previewNewsletter, sender, segments, 
 	);
 	const known = useMemo(() => new Map(fromStepTree(server.steps).map((step) => [step.id, step])), [server.steps]);
 	const segmentNames = useMemo(() => new Map(segments.map(({ id, name }) => [id, name])), [segments]);
+	const formNames = useMemo(() => new Map(forms.map(({ id, name }) => [id, name])), [forms]);
 	const fields = useMemo(() => new Map(contactFields.map((field) => [field.key, field])), [contactFields]);
+	const simulation = useMemo(
+		() => (isSimulating ? simulateAutomationPath({ steps: values.steps, ...simInput }) : null),
+		[isSimulating, values.steps, simInput]
+	);
 
 	const changeSteps = useCallback((change) => setValues((current) => ({ ...current, steps: change(current.steps) })), [setValues]);
 
@@ -170,13 +179,14 @@ function Builder({ automation, newsletter, previewNewsletter, sender, segments, 
 
 	const trigger = useMemo(() => {
 		const segmentName = values.trigger.segment ? (segmentNames.get(values.trigger.segment) ?? null) : null;
+		const formName = values.trigger.form ? (formNames.get(values.trigger.form) ?? null) : null;
 		const problem = problems.find(({ stepId, message }) => !stepId && message !== "Add an email")?.message ?? null;
-		return { ...describeTriggerNode(values.trigger, segmentName, confirms), type: values.trigger.type, isOn, entered: server.people.entered, problem };
-	}, [values.trigger, segmentNames, confirms, isOn, server.people.entered, problems]);
+		return { ...describeTriggerNode(values.trigger, segmentName, formName, confirms), type: values.trigger.type, isOn, entered: server.people.entered, problem };
+	}, [values.trigger, segmentNames, formNames, confirms, isOn, server.people.entered, problems]);
 
 	const context = useMemo(
-		() => ({ trigger, known, problems, segmentNames, fields, isOn, finished: server.people.finished, onRemove: removeStep, onInsert: insertStep }),
-		[trigger, known, problems, segmentNames, fields, isOn, server.people.finished, removeStep, insertStep]
+		() => ({ trigger, known, problems, segmentNames, fields, isOn, finished: server.people.finished, simulation, onRemove: removeStep, onInsert: insertStep }),
+		[trigger, known, problems, segmentNames, fields, isOn, server.people.finished, simulation, removeStep, insertStep]
 	);
 	const layout = useMemo(() => layoutFlow({ ...context, steps: shownSteps, isDragging: Boolean(drag || drop) }), [context, shownSteps, drag, drop]);
 	// The step being dragged keeps its own card, number included, where the pointer has it.
@@ -392,6 +402,17 @@ function Builder({ automation, newsletter, previewNewsletter, sender, segments, 
 				/>
 				<span className="ml-auto flex items-center gap-2">
 					<span className="hidden sm:block">{isSaving ? <span className="text-xs text-muted-foreground">Saving…</span> : <StatusSaved savedAt={savedAt} />}</span>
+					<Button
+						variant={isSimulating ? "secondary" : "ghost"}
+						onClick={() => {
+							setIsSimulating((open) => !open);
+							setSelectedId(null);
+						}}
+						className="max-sm:px-2"
+					>
+						<Play className="size-3.5" />
+						<span className="max-sm:sr-only">Preview path</span>
+					</Button>
 					<Button variant="ghost" onClick={() => setIsPeopleOpen(true)} className="max-sm:px-2">
 						<Users />
 						<span className="max-sm:sr-only">People</span>
@@ -459,9 +480,47 @@ function Builder({ automation, newsletter, previewNewsletter, sender, segments, 
 					<Panel position="top-left" className="m-3! md:m-4!">
 						<Palette onPointerDown={startPaletteDrag} onClick={clickPalette} hasProblems={problems.length > 0 && !isOn} problemCount={problems.length} />
 					</Panel>
-					<Panel position="bottom-left" className="m-3! flex items-end gap-2 md:m-4!">
-						<Zoom />
-						<History onUndo={undo} onRedo={redo} canUndo={canUndo} canRedo={canRedo} />
+					{isSimulating && !selection && simulation && (
+						<Panel position="top-right" className="m-3! md:m-4!">
+							<SimulatorPanel
+								simulation={simulation}
+								simInput={simInput}
+								segmentNames={segmentNames}
+								onChange={setSimInput}
+								onClose={() => setIsSimulating(false)}
+							/>
+						</Panel>
+					)}
+					<Panel position="bottom-left" className="m-3! flex flex-col items-start gap-2 md:m-4!">
+						{isMiniMapOpen && (
+							<MiniMap
+								pannable
+								zoomable
+								nodeColor={miniMapNodeColor}
+								className="m-0! h-32! w-48! overflow-hidden rounded-2xl border border-border/60 bg-background/95! shadow-float backdrop-blur-sm"
+							/>
+						)}
+						<div className="flex items-center gap-2">
+							<Zoom />
+							<History onUndo={undo} onRedo={redo} canUndo={canUndo} canRedo={canRedo} />
+							<Tooltip>
+								<TooltipTrigger asChild>
+									<button
+										type="button"
+										aria-label="Toggle minimap"
+										aria-pressed={isMiniMapOpen}
+										onClick={() => setIsMiniMapOpen((open) => !open)}
+										className={cn(
+											"grid size-10 place-items-center rounded-xl bg-background/95 text-muted-foreground shadow-float backdrop-blur-sm transition-colors duration-150 hover:bg-muted hover:text-foreground",
+											isMiniMapOpen && "bg-foreground text-background hover:bg-foreground hover:text-background"
+										)}
+									>
+										<MapIcon className="size-4" />
+									</button>
+								</TooltipTrigger>
+								<TooltipContent side="top">{isMiniMapOpen ? "Hide minimap" : "Show minimap"}</TooltipContent>
+							</Tooltip>
+						</div>
 					</Panel>
 				</ReactFlow>
 				{selection && (
@@ -477,6 +536,7 @@ function Builder({ automation, newsletter, previewNewsletter, sender, segments, 
 						onSendTest={sendTest}
 						segments={segments}
 						tags={tags}
+						forms={forms}
 						confirms={confirms}
 						newsletter={newsletter}
 						previewNewsletter={previewNewsletter}
@@ -566,7 +626,7 @@ function Palette({ onPointerDown, onClick, hasProblems, problemCount }) {
 					aria-label={`Add ${look.label.toLowerCase()}`}
 					className="group flex cursor-grab touch-none items-center gap-2.5 rounded-xl p-2 text-left transition-[background-color,scale] duration-150 select-none hover:bg-muted active:scale-[0.97] active:cursor-grabbing"
 				>
-					<span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-foreground transition-transform duration-200 group-hover:-rotate-6">
+					<span className={cn("grid size-8 shrink-0 place-items-center rounded-lg transition-transform duration-200 group-hover:-rotate-6", ROLE_BADGE_CLASSES[type] ?? "bg-muted text-foreground")}>
 						<look.icon className="size-4" />
 					</span>
 					<span className="flex min-w-0 flex-col max-md:sr-only">
@@ -612,7 +672,7 @@ function Zoom() {
 		{ label: "Fit the whole automation", icon: Maximize, onClick: () => flow.fitView({ padding: 0.15, maxZoom: 1, duration: duration() * 1.5 }) },
 	];
 	return (
-		<div className="flex flex-col rounded-xl bg-background/95 p-1 shadow-float backdrop-blur-sm">
+		<div className="flex rounded-xl bg-background/95 p-1 shadow-float backdrop-blur-sm">
 			{buttons.map(({ label, icon: Icon, onClick }) => (
 				<button
 					key={label}
@@ -685,15 +745,17 @@ function isSameShape(before, after) {
 }
 
 // The trigger's card: what starts it, and who of them.
-function describeTriggerNode(trigger, segmentName, confirms) {
+function describeTriggerNode(trigger, segmentName, formName, confirms) {
 	const tag = trigger.tag?.trim();
 	const link = cleanLink(trigger.link);
 	const title = {
+		form_submitted: formName ? `Submits “${formName}”` : TRIGGER_LABELS.form_submitted,
 		tagged: tag ? `Gets the tag “${tag}”` : TRIGGER_LABELS.tagged,
 		clicked: link ? `Clicks a link to ${link}` : TRIGGER_LABELS.clicked,
 		added: TRIGGER_LABELS.added,
 	}[trigger.type] ?? TRIGGER_LABELS.joined;
 	const detail = {
+		form_submitted: formName ? "Website form submission" : "Any form on this newsletter",
 		tagged: "One contact at a time, by hand or API",
 		clicked: link ? "In any of your issues" : "Any link in any of your issues",
 		added: "From their page, or through the API",
@@ -705,7 +767,7 @@ function toValues(automation) {
 	const { trigger } = automation;
 	return {
 		name: automation.name === "Untitled automation" ? "" : automation.name,
-		trigger: { type: trigger.type, tag: trigger.tag ?? "", link: trigger.link ?? "", segment: trigger.segment?.id ?? null },
+		trigger: { type: trigger.type, tag: trigger.tag ?? "", link: trigger.link ?? "", form: trigger.form?.id ?? null, segment: trigger.segment?.id ?? null },
 		steps: fromStepTree(automation.steps).map(toValueStep),
 	};
 }
@@ -727,6 +789,7 @@ function toInput({ name, trigger, steps }) {
 			type: trigger.type,
 			...(trigger.type === "tagged" && trigger.tag?.trim() && { tag: trigger.tag.trim() }),
 			...(trigger.type === "clicked" && trigger.link?.trim() && { link: trigger.link.trim() }),
+			...(trigger.type === "form_submitted" && { form: trigger.form ?? null }),
 			segment: trigger.segment ?? null,
 		},
 		steps: toStepTree(steps, toInputStep),
@@ -872,10 +935,165 @@ function getSelection(selectedId, values, known, problems) {
 	};
 }
 
+function miniMapNodeColor(node) {
+	return (
+		{
+			trigger: "#ff5a2c",
+			email: "#0ea5e9",
+			wait: "#f59e0b",
+			condition: "#10b981",
+			action: "#8b5cf6",
+		}[node.type] ?? "#a1a1aa"
+	);
+}
+
+function SimulatorPanel({ simulation, simInput, segmentNames, onChange, onClose }) {
+	function toggleTag(tag) {
+		const has = simInput.subscriberTags.includes(tag);
+		onChange((prev) => ({
+			...prev,
+			subscriberTags: has ? prev.subscriberTags.filter((t) => t !== tag) : [...prev.subscriberTags, tag],
+		}));
+	}
+
+	function toggleSegment(id) {
+		const has = simInput.subscriberSegmentIds.includes(id);
+		onChange((prev) => ({
+			...prev,
+			subscriberSegmentIds: has ? prev.subscriberSegmentIds.filter((s) => s !== id) : [...prev.subscriberSegmentIds, id],
+		}));
+	}
+
+	const hasConditions =
+		simulation.hasOpenedCondition ||
+		simulation.hasClickedCondition ||
+		simulation.conditionTags.length > 0 ||
+		simulation.conditionSegments.length > 0;
+
+	return (
+		<div className="flex w-72 flex-col gap-3 rounded-2xl bg-background/95 p-3.5 shadow-float backdrop-blur-sm animate-in fade-in-0 zoom-in-95 duration-150">
+			<div className="flex items-center justify-between gap-2">
+				<span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
+					<span className="size-2 rounded-full bg-brand" aria-hidden="true" />
+					Path simulator
+				</span>
+				<button
+					type="button"
+					onClick={onClose}
+					aria-label="Close path simulator"
+					className="grid size-6 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+				>
+					<X className="size-3.5" />
+				</button>
+			</div>
+
+			<div className="rounded-xl bg-muted/60 px-3 py-2 text-xs text-muted-foreground tabular-nums">
+				Simulated run: <span className="font-medium text-foreground">{formatCount(simulation.emailCount, "email")}</span> · Total wait:{" "}
+				<span className="font-medium text-foreground">{simulation.waitLabel}</span>
+			</div>
+
+			{!hasConditions ? (
+				<p className="text-xs text-pretty text-muted-foreground">
+					All steps run straight down one path. Add a Condition step to test Yes/No branches.
+				</p>
+			) : (
+				<div className="flex flex-col gap-2.5 text-xs">
+					{simulation.hasOpenedCondition && (
+						<div className="flex items-center justify-between gap-2">
+							<span className="text-muted-foreground">Opened email?</span>
+							<div className="flex rounded-lg bg-muted p-0.5">
+								{[true, false].map((val) => (
+									<button
+										key={String(val)}
+										type="button"
+										onClick={() => onChange((prev) => ({ ...prev, assumedOpened: val }))}
+										className={cn(
+											"rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors",
+											simInput.assumedOpened === val ? "bg-background text-foreground shadow-2xs" : "text-muted-foreground hover:text-foreground"
+										)}
+									>
+										{val ? "Yes" : "No"}
+									</button>
+								))}
+							</div>
+						</div>
+					)}
+					{simulation.hasClickedCondition && (
+						<div className="flex items-center justify-between gap-2">
+							<span className="text-muted-foreground">Clicked link?</span>
+							<div className="flex rounded-lg bg-muted p-0.5">
+								{[true, false].map((val) => (
+									<button
+										key={String(val)}
+										type="button"
+										onClick={() => onChange((prev) => ({ ...prev, assumedClicked: val }))}
+										className={cn(
+											"rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors",
+											simInput.assumedClicked === val ? "bg-background text-foreground shadow-2xs" : "text-muted-foreground hover:text-foreground"
+										)}
+									>
+										{val ? "Yes" : "No"}
+									</button>
+								))}
+							</div>
+						</div>
+					)}
+					{simulation.conditionTags.length > 0 && (
+						<div className="flex flex-col gap-1.5">
+							<span className="text-muted-foreground">Contact has tag:</span>
+							<div className="flex flex-wrap gap-1.5">
+								{simulation.conditionTags.map((tag) => {
+									const active = simInput.subscriberTags.includes(tag);
+									return (
+										<button
+											key={tag}
+											type="button"
+											onClick={() => toggleTag(tag)}
+											className={cn(
+												"rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors",
+												active ? "border-brand bg-brand/12 text-brand" : "border-border bg-card text-muted-foreground hover:text-foreground"
+											)}
+										>
+											{tag}
+										</button>
+									);
+								})}
+							</div>
+						</div>
+					)}
+					{simulation.conditionSegments.length > 0 && (
+						<div className="flex flex-col gap-1.5">
+							<span className="text-muted-foreground">Contact in segment:</span>
+							<div className="flex flex-wrap gap-1.5">
+								{simulation.conditionSegments.map((id) => {
+									const active = simInput.subscriberSegmentIds.includes(id);
+									return (
+										<button
+											key={id}
+											type="button"
+											onClick={() => toggleSegment(id)}
+											className={cn(
+												"rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors",
+												active ? "border-brand bg-brand/12 text-brand" : "border-border bg-card text-muted-foreground hover:text-foreground"
+											)}
+										>
+											{segmentNames.get(id) ?? "Segment"}
+										</button>
+									);
+								})}
+							</div>
+						</div>
+					)}
+				</div>
+			)}
+		</div>
+	);
+}
+
 // The nodes down the path from the trigger at x = 0, each condition's branches side by side under it and an end under each
 // path, the path between them, and the places a step can go (a + between two nodes, or the slot a drag opened), each with
 // where it is. isDragging: something is dragged onto it, so the path's + buttons step aside.
-function layoutFlow({ steps, trigger, known, problems, segmentNames, fields, isOn, finished, onRemove, onInsert, isDragging = false }) {
+function layoutFlow({ steps, trigger, known, problems, segmentNames, fields, isOn, finished, simulation = null, onRemove, onInsert, isDragging = false }) {
 	const nodes = [];
 	const edges = [];
 	const places = [];
@@ -898,11 +1116,12 @@ function layoutFlow({ steps, trigger, known, problems, segmentNames, fields, isO
 	};
 
 	const add = (id, type, data, x, y, size) => {
+		const simState = simulation ? (simulation.activeNodeIds.has(id) ? "active" : "dimmed") : null;
 		nodes.push({
 			id,
 			type,
 			position: { x: x - size.width / 2, y },
-			data,
+			data: simState ? { ...data, simState } : data,
 			width: size.width,
 			height: size.height,
 			measured: { width: size.width, height: size.height },
@@ -915,13 +1134,15 @@ function layoutFlow({ steps, trigger, known, problems, segmentNames, fields, isO
 	// The path from one node to the next, and the place between them: index, the steps before it in its list.
 	const connect = (from, to, place, branchLabel) => {
 		const types = ["email", "wait", ...(canSplitAt(real, place) ? ["condition"] : []), "action"];
+		const edgeId = `${from.id}-${to.id}`;
+		const simState = simulation ? (simulation.activeEdgeIds.has(edgeId) ? "active" : "dimmed") : null;
 		edges.push({
-			id: `${from.id}-${to.id}`,
+			id: edgeId,
 			source: from.id,
 			target: to.id,
 			type: "insert",
 			animated: isOn,
-			data: { isQuiet: isDragging, label: "Add a step here", branchLabel, types, onInsert: (type) => onInsert(place, type) },
+			data: { isQuiet: isDragging, label: "Add a step here", branchLabel, simState, types, onInsert: (type) => onInsert(place, type) },
 		});
 		places.push({ ...place, x: to.x, y: branchLabel ? to.y - BRANCH_PLUS_OFFSET : (from.bottom + to.y) / 2, isSlot: false });
 	};

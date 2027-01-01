@@ -32,6 +32,7 @@ import {
 import BadgeStatus from "@/components/BadgeStatus";
 import BlockCode from "@/components/BlockCode";
 import ButtonCopy from "@/components/ButtonCopy";
+import Mascot from "@/components/Mascot";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -149,6 +150,7 @@ export default function FormBuilderWorkspace({
 	const [submissions, setSubmissions] = useState(initialSubmissions);
 	const [nextCursor, setNextCursor] = useState(initialNextCursor);
 	const [selectedId, setSelectedId] = useState(initialSubmissions[0]?.id ?? null);
+	const [activeTab, setActiveTab] = useState(initialSubmissions.length > 0 ? "submissions" : "design");
 	const [statusFilter, setStatusFilter] = useState("all");
 	const [searchQuery, setSearchQuery] = useState("");
 	const [replyOpen, setReplyOpen] = useState(false);
@@ -161,6 +163,8 @@ export default function FormBuilderWorkspace({
 	const [isFiltering, startFiltering] = useTransition();
 	const [isMutatingSub, startMutatingSub] = useTransition();
 	const [isReplying, startReplying] = useTransition();
+	const [isTesting, setIsTesting] = useState(false);
+	const [justTested, setJustTested] = useState(false);
 
 	const isDirty = JSON.stringify(draft) !== savedSnapshot;
 	const snippets = useMemo(() => {
@@ -264,6 +268,49 @@ export default function FormBuilderWorkspace({
 		});
 	}
 
+	async function sendTestSubmission() {
+		if (!draft.enabled) return void toast.error("Turn Accepting on and save before testing");
+		setIsTesting(true);
+		try {
+			const sample = Object.fromEntries(
+				draft.fields.map((field, index) => {
+					const key = cleanFieldKey(field.key || field.label, index);
+					if (field.type === "checkbox") return [key, true];
+					if (field.type === "email") return [key, ownerEmail || "test@example.com"];
+					if (field.type === "select") {
+						const choice = String(field.optionsText ?? "")
+							.split(",")
+							.map((s) => s.trim())
+							.filter(Boolean)[0];
+						return [key, choice || "Option 1"];
+					}
+					if (field.type === "tel") return [key, "+1 555 0100"];
+					return [key, field.placeholder || `Sample ${field.label || key}`];
+				})
+			);
+			if (Object.keys(sample).length === 0) sample.message = "Test submission from MailMonk";
+			const response = await fetch(`/api/forms/${form.accessKey}`, {
+				method: "POST",
+				headers: { "Content-Type": "application/json", Accept: "application/json" },
+				body: JSON.stringify(sample),
+			});
+			const data = await response.json().catch(() => null);
+			if (!response.ok || !data?.ok) {
+				toast.error(data?.error || "Test submission failed");
+				return;
+			}
+			toast.success("Test submission saved");
+			setJustTested(true);
+			setStatusFilter("all");
+			refreshList("all", "");
+			setActiveTab("submissions");
+		} catch {
+			toast.error("Could not reach form endpoint");
+		} finally {
+			setIsTesting(false);
+		}
+	}
+
 	function addField(type) {
 		if (draft.fields.length >= FORM_LIMITS.maxFields) {
 			return void toast.error(`Maximum ${FORM_LIMITS.maxFields} fields per form`);
@@ -363,7 +410,7 @@ export default function FormBuilderWorkspace({
 				</div>
 			</header>
 
-			<Tabs defaultValue="submissions" className="flex flex-col gap-4">
+			<Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col gap-4">
 				<TabsList className="w-fit rounded-full bg-card p-1 shadow-border">
 					<TabsTrigger value="submissions" className="gap-1.5 rounded-full px-4">
 						<Inbox className="size-3.5" />
@@ -376,11 +423,25 @@ export default function FormBuilderWorkspace({
 					</TabsTrigger>
 					<TabsTrigger value="integrate" className="gap-1.5 rounded-full px-4">
 						<Code2 className="size-3.5" />
-						Integrate
+						Integrate &amp; Test
 					</TabsTrigger>
 				</TabsList>
 
 				<TabsContent value="submissions" className="flex flex-col gap-4">
+					{justTested && (
+						<div className="flex items-center justify-between gap-3 rounded-2xl bg-card px-4 py-3 shadow-border animate-enter">
+							<div className="flex items-center gap-3">
+								<Mascot variant="celebrate" size="xs" animate={false} />
+								<div>
+									<p className="text-sm font-medium">Test submission received</p>
+									<p className="text-xs text-muted-foreground">Your endpoint is live and saving submissions to this inbox.</p>
+								</div>
+							</div>
+							<Button type="button" variant="ghost" size="sm" onClick={() => setJustTested(false)}>
+								Dismiss
+							</Button>
+						</div>
+					)}
 					<div className="flex flex-wrap items-center justify-between gap-3">
 						<div className="flex flex-wrap items-center gap-1.5">
 							{[
@@ -430,12 +491,21 @@ export default function FormBuilderWorkspace({
 					</div>
 
 					{submissions.length === 0 ? (
-						<div className="flex flex-col items-center gap-2 rounded-2xl bg-card p-10 text-center shadow-border">
+						<div className="flex flex-col items-center gap-3 rounded-2xl bg-card p-10 text-center shadow-border">
 							<Inbox className="size-8 text-muted-foreground" />
 							<p className="text-sm font-medium">{isFiltering ? "Loading submissions..." : "No submissions yet"}</p>
 							<p className="max-w-md text-xs text-pretty text-muted-foreground">
-								Share the hosted form link or embed the HTML / fetch snippet from the Integrate tab to start collecting submissions here.
+								Share the hosted form link, embed the HTML / fetch snippet, or send a test submission right now.
 							</p>
+							<div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+								<Button type="button" size="sm" onClick={sendTestSubmission} disabled={isTesting}>
+									{isTesting && <Loader2 className="size-3.5 animate-spin" />}
+									Send test submission
+								</Button>
+								<Button type="button" size="sm" variant="outline" onClick={() => setActiveTab("integrate")}>
+									View embed code
+								</Button>
+							</div>
 						</div>
 					) : (
 						<div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
@@ -873,6 +943,19 @@ export default function FormBuilderWorkspace({
 				</TabsContent>
 
 				<TabsContent value="integrate" className="flex flex-col gap-4">
+					<div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card p-4 shadow-border">
+						<div>
+							<p className="text-sm font-medium">Test your endpoint live</p>
+							<p className="text-xs text-muted-foreground">
+								Sends a sample JSON payload to <span className="font-mono">/api/forms/{form.accessKey}</span> and opens Submissions.
+							</p>
+						</div>
+						<Button type="button" size="sm" onClick={sendTestSubmission} disabled={isTesting}>
+							{isTesting && <Loader2 className="size-3.5 animate-spin" />}
+							Send test submission
+						</Button>
+					</div>
+
 					<div className="grid grid-cols-1 gap-3 md:grid-cols-2">
 						<div className="flex items-center justify-between gap-3 rounded-2xl bg-card p-4 shadow-border">
 							<div className="min-w-0">
@@ -890,7 +973,7 @@ export default function FormBuilderWorkspace({
 						</div>
 					</div>
 
-					<BlockCode title="HTML <form> snippet (Web3Forms-style, no JavaScript required)" code={snippets.htmlSnippet} hasCopyLabel />
+					<BlockCode title="HTML <form> snippet (No JavaScript required)" code={snippets.htmlSnippet} hasCopyLabel />
 					<BlockCode title="JavaScript / React fetch() example" code={snippets.jsSnippet} hasCopyLabel />
 					<BlockCode title="Hosted Form <iframe> embed" code={snippets.iframeSnippet} hasCopyLabel />
 				</TabsContent>

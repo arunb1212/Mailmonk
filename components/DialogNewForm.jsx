@@ -2,11 +2,13 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { Code2, Loader2, Mail, MessageSquare, Users } from "lucide-react";
+import { ArrowRight, Code2, Loader2, Mail, MessageSquare, Users } from "lucide-react";
 import { createForm } from "@/app/(app)/forms/actions";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { FORM_TEMPLATES } from "@/lib/form-rules";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { FORM_LIMITS, FORM_TEMPLATES } from "@/lib/form-rules";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
@@ -17,15 +19,22 @@ const ICONS = {
 	blank: Code2,
 };
 
-export default function DialogNewForm({ newsletterId, canAutoCreate = true, children }) {
+export default function DialogNewForm({ newsletterId, children }) {
 	const [isOpen, setIsOpen] = useState(false);
-	const [pendingId, setPendingId] = useState(null);
+	const [selectedTemplate, setSelectedTemplate] = useState(FORM_TEMPLATES[0].id);
+	const [name, setName] = useState(FORM_TEMPLATES[0].name);
+	const [isCustomName, setIsCustomName] = useState(false);
 	const [isPending, startTransition] = useTransition();
 
-	function start(templateId) {
-		setPendingId(templateId);
+	function pickTemplate(template) {
+		setSelectedTemplate(template.id);
+		if (!isCustomName) setName(template.name);
+	}
+
+	function handleCreate(event) {
+		event.preventDefault();
 		startTransition(async () => {
-			const result = await createForm(newsletterId, templateId);
+			const result = await createForm(newsletterId, selectedTemplate, name.trim() || undefined);
 			if (result?.error) toast.error(result.error);
 		});
 	}
@@ -33,49 +42,83 @@ export default function DialogNewForm({ newsletterId, canAutoCreate = true, chil
 	return (
 		<Dialog open={isOpen} onOpenChange={setIsOpen}>
 			<DialogTrigger asChild>{children}</DialogTrigger>
-			<DialogContent aria-describedby={undefined} className="sm:max-w-lg">
+			<DialogContent className="sm:max-w-lg">
 				<DialogHeader>
 					<DialogTitle>New custom form</DialogTitle>
+					<DialogDescription>
+						Choose a starter template, name your form, and get an instant POST endpoint, hosted link, and embed code.
+					</DialogDescription>
 				</DialogHeader>
-				{!canAutoCreate ? (
+				{!newsletterId ? (
 					<div className="flex flex-col gap-4 rounded-xl bg-muted/40 p-4 shadow-border">
 						<p className="text-sm text-pretty text-muted-foreground">
-							Add a sending domain first so your forms have an address to send alerts and auto-replies from.
+							Set up your first workspace newsletter before creating a form.
 						</p>
 						<div>
 							<Button asChild onClick={() => setIsOpen(false)}>
-								<Link href="/domains">Add a domain</Link>
+								<Link href="/welcome">Set up newsletter</Link>
 							</Button>
 						</div>
 					</div>
 				) : (
-					<div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-					{FORM_TEMPLATES.map((template) => {
-						const Icon = ICONS[template.id] ?? Mail;
-						const starting = isPending && pendingId === template.id;
-						return (
-							<button
-								key={template.id}
-								type="button"
-								disabled={isPending}
-								onClick={() => start(template.id)}
-								className={cn(
-									"flex flex-col items-start gap-2 rounded-xl bg-muted/40 p-4 text-left shadow-border transition-colors duration-150 outline-none hover:bg-muted/70 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none",
-									isPending && !starting && "opacity-50"
-								)}
-							>
-								<span className="flex w-full items-center justify-between">
-									<span className="grid size-8 place-items-center rounded-lg bg-background shadow-border">
-										<Icon className="size-4 text-foreground" aria-hidden="true" />
-									</span>
-									{starting && <Loader2 className="size-4 animate-spin text-muted-foreground" aria-hidden="true" />}
-								</span>
-								<span className="text-sm font-medium">{template.name}</span>
-								<span className="text-xs leading-relaxed text-pretty text-muted-foreground">{template.description}</span>
-							</button>
-						);
-					})}
-				</div>
+					<form onSubmit={handleCreate} className="flex flex-col gap-4">
+						<div className="flex flex-col gap-1.5">
+							<Label htmlFor="new-form-name">Form name</Label>
+							<Input
+								id="new-form-name"
+								value={name}
+								maxLength={FORM_LIMITS.name}
+								onChange={(e) => {
+									setName(e.target.value);
+									setIsCustomName(true);
+								}}
+								placeholder="e.g. Support inquiry"
+								autoFocus
+							/>
+						</div>
+
+						<div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+							{FORM_TEMPLATES.map((template) => {
+								const Icon = ICONS[template.id] ?? Mail;
+								const active = selectedTemplate === template.id;
+								const fieldPreview = template.fields.map((f) => f.label).slice(0, 3).join(" · ");
+								return (
+									<button
+										key={template.id}
+										type="button"
+										disabled={isPending}
+										onClick={() => pickTemplate(template)}
+										className={cn(
+											"flex flex-col items-start gap-2 rounded-xl p-3.5 text-left transition-all duration-150 outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+											active
+												? "bg-brand/8 shadow-[0_0_0_1.5px_var(--brand)]"
+												: "bg-muted/40 shadow-border hover:bg-muted/70"
+										)}
+									>
+										<span className="flex w-full items-center justify-between gap-2">
+											<span className="grid size-7 place-items-center rounded-lg bg-background shadow-border">
+												<Icon className={cn("size-3.5", active ? "text-brand" : "text-foreground")} aria-hidden="true" />
+											</span>
+											<span className="text-[11px] text-muted-foreground tabular-nums">{template.fields.length} fields</span>
+										</span>
+										<span className="text-sm font-medium">{template.name}</span>
+										<span className="text-xs leading-relaxed text-pretty text-muted-foreground">{fieldPreview}</span>
+									</button>
+								);
+							})}
+						</div>
+
+						<div className="flex items-center justify-end gap-2 pt-1">
+							<Button type="button" variant="outline" onClick={() => setIsOpen(false)} disabled={isPending}>
+								Cancel
+							</Button>
+							<Button type="submit" disabled={isPending} className="bg-brand text-brand-foreground hover:bg-brand-deep">
+								{isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+								Create form
+								{!isPending && <ArrowRight data-icon="inline-end" />}
+							</Button>
+						</div>
+					</form>
 				)}
 			</DialogContent>
 		</Dialog>

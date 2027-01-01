@@ -12,17 +12,18 @@ import PanelInboxCheck from "@/components/PanelInboxCheck";
 import ProviderNotifications from "@/components/ProviderNotifications";
 import ProviderPaywall from "@/components/ProviderPaywall";
 import ProviderTeamRole from "@/components/ProviderTeamRole";
+import SupportWidget from "@/components/SupportWidget";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MenuItems, SiteAnalytics, SupportChat, WhatsNew } from "@/components/SiteExtensions";
 import { getSendingStatus, hasActiveSubscription, isBlocked } from "@/lib/account-state";
 import { runAction } from "@/lib/actions/run-action";
-import { isCloud } from "@/lib/config";
+import { SUPPORT_EMAIL, isCloud } from "@/lib/config";
 import { gravatarHash } from "@/lib/gravatar";
 import { getRecommendedPlanId } from "@/lib/onboarding";
+import { findPlansOnSale } from "@/lib/payment-provider";
 import { PLANS } from "@/lib/plans";
 import { getPricing } from "@/lib/pricing";
 import { siteExtensions } from "@/lib/site-extensions";
-import { findPlansOnSale } from "@/lib/stripe";
 import { OWNER_ROLE } from "@/lib/team-rules";
 
 // account: the one the open newsletter belongs to; ownAccount: the user's, whose notifications the bell shows. role: the
@@ -97,10 +98,15 @@ export default async function LayoutDashboard({ user, account, ownAccount = acco
 					)}
 				</>
 			)}
-			{SupportChat && (
+			{SupportChat ? (
 				<Suspense fallback={null}>
 					<SupportChat user={user} account={ownAccount} />
 				</Suspense>
+			) : (
+				<SupportWidget
+					supportEmail={process.env.SUPPORT_EMAIL || SUPPORT_EMAIL}
+					chatUrl={process.env.SUPPORT_CHAT_URL || null}
+				/>
 			)}
 			{SiteAnalytics && <SiteAnalytics />}
 		</ProviderPaywall>

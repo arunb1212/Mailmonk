@@ -594,7 +594,7 @@ describe("PostShiba sending", () => {
 			assert.deepEqual([campaign.status, campaign.pauseReason], ["paused", "PostShiba refused the account's SMTP credential (401)"]);
 			assert.equal(await m.Message.countDocuments({ accountId: user.accountId, campaignId: id, status: "queued" }), 1, "waits for the resume");
 			const told = platformEmails.slice(before.emails).map(({ to, subject, reply_to }) => [to.join(), subject, reply_to]);
-			assert.deepEqual(told, [["ps-refused-again@example.com", "[MailMonk] Campaign paused", "hello@mailmonk.ai"]], "its owner, not the admins, and a resume lifts it");
+			assert.deepEqual(told, [["ps-refused-again@example.com", "[MailMonk] Campaign paused", "hello@trymailmonk.com"]], "its owner, not the admins, and a resume lifts it");
 			assert.equal(telegramMessages.length, before.telegram);
 
 			fake.fail(REFUSED_LOGIN);

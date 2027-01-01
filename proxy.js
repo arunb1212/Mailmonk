@@ -30,6 +30,7 @@ const PUBLIC_PATHS = [
 	/^\/privacy$/,
 	/^\/aup$/,
 	/^\/appeal$/,
+	/^\/compare(\/.*)?$/,
 	/^\/search-index\.json$/,
 	/^\/llms(-full)?\.txt$/,
 	/^\/mcp$/,

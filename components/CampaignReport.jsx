@@ -15,6 +15,7 @@ import HeaderPage from "@/components/HeaderPage";
 import ImageFavicon from "@/components/ImageFavicon";
 import LinkHelp from "@/components/LinkHelp";
 import ListLegend from "@/components/ListLegend";
+import Mascot from "@/components/Mascot";
 import MenuReport from "@/components/MenuReport";
 import NoticeWarmup from "@/components/NoticeWarmup";
 import RefreshPage from "@/components/RefreshPage";
@@ -156,7 +157,18 @@ export default function CampaignReport({
 			<HeaderPage
 				title={campaign.subject || "Untitled"}
 				backHref={backHref}
-				icon={<AvatarNewsletter newsletter={newsletter} size={40} className="rounded-xl" />}
+				icon={
+					campaign.status === "sent" || campaign.status === "sending" ? (
+						<Mascot
+							variant="celebrate"
+							size="xs"
+							animate={false}
+							fallback={<AvatarNewsletter newsletter={newsletter} size={40} className="rounded-xl" />}
+						/>
+					) : (
+						<AvatarNewsletter newsletter={newsletter} size={40} className="rounded-xl" />
+					)
+				}
 				details={
 					<LineCampaign
 						campaign={campaign}

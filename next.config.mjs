@@ -25,8 +25,8 @@ const SECURITY_HEADERS = [
 	{ key: "Referrer-Policy", value: "strict-origin" },
 ];
 
-// The signup form for other sites (app/embed) is made to be framed by them: the same headers, any site as its frame's
-// parent, and no X-Frame-Options.
+// The signup form (/embed) and hosted custom forms (/f) are made to be framed by other sites: the same headers,
+// any site as its frame's parent, and no X-Frame-Options.
 const EMBED_HEADERS = [
 	{ key: "Content-Security-Policy", value: CONTENT_SECURITY_POLICY.replace("frame-ancestors 'none'", "frame-ancestors *") },
 	...SECURITY_HEADERS.filter(({ key }) => key !== "Content-Security-Policy" && key !== "X-Frame-Options"),
@@ -53,8 +53,9 @@ const nextConfig = {
 	},
 	async headers() {
 		return [
-			{ source: "/:path((?!embed/).*)", headers: SECURITY_HEADERS },
+			{ source: "/:path((?!embed/|f/).*)", headers: SECURITY_HEADERS },
 			{ source: "/embed/:path*", headers: EMBED_HEADERS },
+			{ source: "/f/:path*", headers: EMBED_HEADERS },
 			{
 				source: "/embed.js",
 				headers: [{ key: "Cache-Control", value: "public, max-age=3600, stale-while-revalidate=86400" }],

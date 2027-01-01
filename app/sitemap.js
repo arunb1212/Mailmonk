@@ -9,6 +9,10 @@ export default function sitemap() {
 	const appUrl = getAppUrl();
 	return [
 		...(isCloud() ? siteExtensions.publicPages : []),
+		"/pricing",
+		"/compare/mailchimp",
+		"/compare/kit",
+		"/appeal",
 		...DOC_PAGES.map(({ href }) => href),
 		HELP_PATH,
 		...getHelpArticles().map(({ slug }) => getHelpHref(slug)),

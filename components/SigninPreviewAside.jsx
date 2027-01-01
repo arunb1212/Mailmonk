@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ShieldCheck, Terminal, TrendingUp } from "lucide-react";
+import Mascot from "@/components/Mascot";
 
 const DELIVERABILITY_CHECKS = [
 	"SES tenant isolated · Ready",
@@ -50,6 +51,9 @@ export default function SigninPreviewAside() {
 			/>
 
 			<div className="relative mx-auto flex w-full max-w-md flex-col gap-4">
+				<div className="flex justify-center pb-1">
+					<Mascot variant="zen" size="lg" className="shadow-float" />
+				</div>
 				{/* Primary Coral Card: Deliverability Guard */}
 				<div
 					style={{ "--stagger": 0 }}

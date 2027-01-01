@@ -2,7 +2,24 @@
 
 import { memo, useState } from "react";
 import { BaseEdge, EdgeLabelRenderer, Handle, Position, getSmoothStepPath, getStraightPath } from "@xyflow/react";
-import { CircleAlert, Clock, Flag, ListPlus, Mail, MousePointerClick, Plus, Split, Tag, TagPlus, TagX, TextCursorInput, Trash2, UserPlus, Zap } from "lucide-react";
+import {
+	CircleAlert,
+	ClipboardList,
+	Clock,
+	Flag,
+	ListPlus,
+	Mail,
+	MousePointerClick,
+	Plus,
+	Split,
+	Tag,
+	TagPlus,
+	TagX,
+	TextCursorInput,
+	Trash2,
+	UserPlus,
+	Zap,
+} from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { formatNumber, formatRate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -19,6 +36,14 @@ export const NODE_SIZES = {
 	end: { width: 120, height: 40 },
 };
 
+export const ROLE_BADGE_CLASSES = {
+	trigger: "bg-brand/12 text-brand",
+	email: "bg-sky-500/12 text-sky-600 dark:text-sky-400",
+	wait: "bg-amber-500/12 text-amber-600 dark:text-amber-400",
+	condition: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
+	action: "bg-violet-500/12 text-violet-600 dark:text-violet-400",
+};
+
 export const STEP_LOOKS = {
 	email: { icon: Mail, label: "Email", description: "Send an email" },
 	wait: { icon: Clock, label: "Wait", description: "Pause before the next step" },
@@ -26,10 +51,15 @@ export const STEP_LOOKS = {
 	action: { icon: Zap, label: "Action", description: "Tag them, or update a field" },
 };
 
-export const TRIGGER_ICONS = { joined: UserPlus, tagged: Tag, clicked: MousePointerClick, added: ListPlus };
+export const TRIGGER_ICONS = {
+	joined: UserPlus,
+	form_submitted: ClipboardList,
+	tagged: Tag,
+	clicked: MousePointerClick,
+	added: ListPlus,
+};
 export const ACTION_ICONS = { add_tag: TagPlus, remove_tag: TagX, set_field: TextCursorInput };
-// The platform's notice colors, the only colors on the canvas besides the live dot: amber for what to fix before it can go
-// on, red for an email that can't be sent. Icons in them take the text's color.
+// The platform's notice colors: amber for what to fix before it can go on, red for an email that can't be sent.
 export const PROBLEM_TONES = {
 	warning: "bg-amber-50 text-amber-900 dark:bg-amber-500/10 dark:text-amber-200",
 	stopped: "bg-red-50 text-red-900 dark:bg-red-500/10 dark:text-red-200",
@@ -47,20 +77,22 @@ function Handles({ hasTarget = true, hasSource = true }) {
 	);
 }
 
-export function IconStep({ icon: Icon, className }) {
+export function IconStep({ icon: Icon, role = null, className }) {
 	return (
-		<span className={cn("grid size-9 shrink-0 place-items-center rounded-xl bg-muted text-foreground", className)}>
+		<span className={cn("grid size-9 shrink-0 place-items-center rounded-xl bg-muted text-foreground", role && ROLE_BADGE_CLASSES[role], className)}>
 			<Icon className="size-4.5" />
 		</span>
 	);
 }
 
-// Selected nodes get a ring; the one being dragged lifts and tilts a little, as a card picked up does.
-function cardClass({ selected, dragging }) {
+// Selected nodes get a ring; simulator highlights the active path in brand coral and dims non-taken branches.
+function cardClass({ selected, dragging, simState }) {
 	return cn(
-		"group relative flex h-full w-full flex-col rounded-2xl bg-card text-left shadow-border transition-[box-shadow,scale,rotate] duration-200 ease-out",
+		"group relative flex h-full w-full flex-col rounded-2xl bg-card text-left shadow-border transition-[box-shadow,scale,rotate,opacity] duration-200 ease-out",
 		"hover:shadow-border-hover",
 		selected && "ring-2 ring-foreground ring-offset-2 ring-offset-background",
+		!selected && simState === "active" && "ring-2 ring-brand/70 ring-offset-2 ring-offset-background",
+		simState === "dimmed" && "opacity-35",
 		dragging && "scale-[1.03] rotate-1 shadow-float"
 	);
 }
@@ -82,10 +114,10 @@ function ButtonRemove({ onRemove, label }) {
 }
 
 // A card's words next to its icon, centered in the space above its footer.
-function CardBody({ icon, children }) {
+function CardBody({ icon, role = null, children }) {
 	return (
 		<div className="flex min-h-0 flex-1 items-center gap-3 px-4">
-			<IconStep icon={icon} />
+			<IconStep icon={icon} role={role} />
 			<div className="flex min-w-0 flex-1 flex-col">{children}</div>
 		</div>
 	);
@@ -106,11 +138,11 @@ function CardFooter({ tone = null, children }) {
 }
 
 export const NodeTrigger = memo(function NodeTrigger({ data, selected }) {
-	const { title, detail, type, isOn, entered, problem } = data;
+	const { title, detail, type, isOn, entered, problem, simState } = data;
 	return (
-		<div className={cardClass({ selected })}>
+		<div className={cardClass({ selected, simState })}>
 			<Handles hasTarget={false} />
-			<CardBody icon={TRIGGER_ICONS[type] ?? UserPlus}>
+			<CardBody icon={TRIGGER_ICONS[type] ?? UserPlus} role="trigger">
 				<span className="text-xs text-muted-foreground">When someone</span>
 				<span className="truncate font-medium">{title}</span>
 				<span className="truncate text-xs text-muted-foreground">{detail}</span>
@@ -136,13 +168,13 @@ export const NodeTrigger = memo(function NodeTrigger({ data, selected }) {
 });
 
 export const NodeEmail = memo(function NodeEmail({ data, selected, dragging }) {
-	const { step, number, timing, stats, waiting, review, problem, onRemove } = data;
+	const { step, number, timing, stats, waiting, review, problem, simState, onRemove } = data;
 	const sent = stats?.sent ?? 0;
 	return (
-		<div className={cn(cardClass({ selected, dragging }), "cursor-grab active:cursor-grabbing")}>
+		<div className={cn(cardClass({ selected, dragging, simState }), "cursor-grab active:cursor-grabbing")}>
 			<Handles />
 			<ButtonRemove onRemove={onRemove} label={`Delete email ${number}`} />
-			<CardBody icon={Mail}>
+			<CardBody icon={Mail} role="email">
 				<span className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
 					<span className="truncate">
 						Email {number}
@@ -173,13 +205,13 @@ export const NodeEmail = memo(function NodeEmail({ data, selected, dragging }) {
 });
 
 export const NodeCondition = memo(function NodeCondition({ data, selected, dragging }) {
-	const { description, branches, waiting, problem, onRemove } = data;
+	const { description, branches, waiting, problem, simState, onRemove } = data;
 	const total = (branches?.yes ?? 0) + (branches?.no ?? 0);
 	return (
-		<div className={cn(cardClass({ selected, dragging }), "cursor-grab active:cursor-grabbing")}>
+		<div className={cn(cardClass({ selected, dragging, simState }), "cursor-grab active:cursor-grabbing")}>
 			<Handles />
 			<ButtonRemove onRemove={onRemove} label="Delete this condition" />
-			<CardBody icon={Split}>
+			<CardBody icon={Split} role="condition">
 				<span className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
 					<span>If they</span>
 					{waiting > 0 && <span className="shrink-0 tabular-nums">{formatNumber(waiting)} waiting</span>}
@@ -203,12 +235,12 @@ export const NodeCondition = memo(function NodeCondition({ data, selected, dragg
 });
 
 export const NodeAction = memo(function NodeAction({ data, selected, dragging }) {
-	const { type, description, done, waiting, problem, onRemove } = data;
+	const { type, description, done, waiting, problem, simState, onRemove } = data;
 	return (
-		<div className={cn(cardClass({ selected, dragging }), "cursor-grab active:cursor-grabbing")}>
+		<div className={cn(cardClass({ selected, dragging, simState }), "cursor-grab active:cursor-grabbing")}>
 			<Handles />
 			<ButtonRemove onRemove={onRemove} label="Delete this action" />
-			<CardBody icon={ACTION_ICONS[type] ?? Zap}>
+			<CardBody icon={ACTION_ICONS[type] ?? Zap} role="action">
 				<span className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
 					<span>Then</span>
 					{waiting > 0 && <span className="shrink-0 tabular-nums">{formatNumber(waiting)} waiting</span>}
@@ -223,18 +255,18 @@ export const NodeAction = memo(function NodeAction({ data, selected, dragging })
 });
 
 export const NodeWait = memo(function NodeWait({ data, selected, dragging }) {
-	const { label, problem, onRemove } = data;
+	const { label, problem, simState, onRemove } = data;
 	return (
 		<div
 			className={cn(
-				cardClass({ selected, dragging }),
+				cardClass({ selected, dragging, simState }),
 				"cursor-grab flex-row items-center justify-center gap-2.5 rounded-full px-4 active:cursor-grabbing",
 				problem && PROBLEM_TONES.warning
 			)}
 		>
 			<Handles />
 			<ButtonRemove onRemove={onRemove} label="Delete this wait" />
-			{problem ? <CircleAlert aria-hidden="true" className="size-4 shrink-0" /> : <Clock className="size-4 shrink-0 text-muted-foreground" />}
+			{problem ? <CircleAlert aria-hidden="true" className="size-4 shrink-0" /> : <Clock className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />}
 			<span className="truncate text-sm font-medium">{problem ?? label}</span>
 		</div>
 	);
@@ -242,7 +274,13 @@ export const NodeWait = memo(function NodeWait({ data, selected, dragging }) {
 
 export const NodeEnd = memo(function NodeEnd({ data }) {
 	return (
-		<div className="flex h-full w-full items-center justify-center gap-2 rounded-full bg-muted px-4 text-sm text-muted-foreground">
+		<div
+			className={cn(
+				"flex h-full w-full items-center justify-center gap-2 rounded-full bg-muted px-4 text-sm text-muted-foreground transition-opacity duration-200",
+				data.simState === "active" && "ring-2 ring-brand/60 text-foreground",
+				data.simState === "dimmed" && "opacity-35"
+			)}
+		>
 			<Handles hasSource={false} />
 			<Flag className="size-3.5" />
 			<span>End</span>
@@ -276,21 +314,35 @@ function TextProblem({ children }) {
 	);
 }
 
-// The path between two nodes: a line, a + in its middle that adds a step there (hidden while something is dragged), and on
-// a condition's branches their name.
-export const EdgeInsert = memo(function EdgeInsert({ id, sourceX, sourceY, targetX, targetY, data }) {
+// The path between two nodes: a line (animated coral when live or highlighted in simulator), a + button to insert steps,
+// and on a condition's branches their Yes/No pill.
+export const EdgeInsert = memo(function EdgeInsert({ id, sourceX, sourceY, targetX, targetY, animated, data }) {
 	const isBranch = Boolean(data.branchLabel);
+	const simState = data.simState;
 	const [path, labelX, labelY] = isBranch
 		? getSmoothStepPath({ sourceX, sourceY, targetX, targetY, sourcePosition: Position.Bottom, targetPosition: Position.Top, borderRadius: 16 })
 		: getStraightPath({ sourceX, sourceY, targetX, targetY });
+	const edgeClass =
+		simState === "active"
+			? "stroke-brand! [stroke-width:2]! automation-edge-animated"
+			: simState === "dimmed"
+				? "stroke-foreground/15! [stroke-width:1.5]! opacity-35"
+				: animated
+					? "stroke-brand/60! [stroke-width:1.75]! automation-edge-animated"
+					: "stroke-foreground/20! [stroke-width:1.5]!";
+
 	return (
 		<>
-			<BaseEdge id={id} path={path} className="stroke-foreground/20! [stroke-width:1.5]!" />
+			<BaseEdge id={id} path={path} className={edgeClass} />
 			<EdgeLabelRenderer>
 				{isBranch && (
 					<span
 						style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}
-						className="absolute rounded-full bg-background px-2 py-0.5 text-[11px] font-medium text-muted-foreground shadow-border"
+						className={cn(
+							"absolute rounded-full bg-background px-2 py-0.5 text-[11px] font-medium shadow-border transition-opacity duration-200",
+							simState === "active" ? "text-brand ring-1 ring-brand/40" : "text-muted-foreground",
+							simState === "dimmed" && "opacity-35"
+						)}
 					>
 						{data.branchLabel}
 					</span>
@@ -298,7 +350,7 @@ export const EdgeInsert = memo(function EdgeInsert({ id, sourceX, sourceY, targe
 				{!data.isQuiet && (
 					<div
 						style={{ transform: `translate(-50%, -50%) translate(${isBranch ? targetX : labelX}px, ${isBranch ? targetY - BRANCH_PLUS_OFFSET : labelY}px)` }}
-						className="nodrag nopan pointer-events-auto absolute"
+						className={cn("nodrag nopan pointer-events-auto absolute transition-opacity duration-200", simState === "dimmed" && "opacity-40")}
 					>
 						<ButtonInsert onInsert={data.onInsert} label={data.label} types={data.types} />
 					</div>
@@ -339,7 +391,7 @@ function ButtonInsert({ onInsert, label, types }) {
 							onClick={() => insert(type)}
 							className="flex w-full items-center gap-3 rounded-lg p-2 text-left transition-colors duration-150 hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
 						>
-							<span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-foreground">
+							<span className={cn("grid size-8 shrink-0 place-items-center rounded-lg", ROLE_BADGE_CLASSES[type] ?? "bg-muted text-foreground")}>
 								<look.icon className="size-4" />
 							</span>
 							<span className="flex min-w-0 flex-col">

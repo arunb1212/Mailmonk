@@ -61,6 +61,8 @@ const automationSchema = new mongoose.Schema(
 			tag: { type: String, trim: true, lowercase: true },
 			// A clicked trigger's link (lib/automation-rules.js cleanLink): only clicks on links that start with it.
 			link: { type: String, trim: true },
+			// Optional form filter when type is form_submitted; unset/null matches any form on the newsletter.
+			formId: { type: mongoose.Schema.Types.ObjectId, ref: "Form" },
 			// Only the contacts this segment picks enter, its conditions read as they do.
 			segmentId: { type: mongoose.Schema.Types.ObjectId, ref: "Segment" },
 		},

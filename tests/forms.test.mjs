@@ -63,6 +63,17 @@ describe("custom form rules", () => {
 		const clipped = validateSubmissionPayload(sampleForm, huge);
 		assert.equal(clipped.data.note.length, FORM_LIMITS.maxValueLength);
 	});
+
+	test("hosted /f/* routes allow third-party iframe embedding while dashboard stays framed-blocked", async () => {
+		const nextConfig = (await import("../next.config.mjs")).default;
+		const rules = await nextConfig.headers();
+		const hostedRule = rules.find((r) => r.source === "/f/:path*");
+		assert.ok(hostedRule, "/f/:path* has embed headers");
+		assert.match(hostedRule.headers.find((h) => h.key === "Content-Security-Policy").value, /frame-ancestors \*/);
+		assert.equal(hostedRule.headers.some((h) => h.key === "X-Frame-Options"), false);
+		const defaultRule = rules.find((r) => r.source.includes("(?!embed/|f/)"));
+		assert.ok(defaultRule, "default routes exclude both embed/ and f/");
+	});
 });
 
 describe("custom form submissions, alerts, replies, and CSV export", () => {

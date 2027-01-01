@@ -2,7 +2,7 @@
 
 import { useTransition } from "react";
 import Link from "next/link";
-import { ChevronDown, ChevronsUpDown, CircleHelp, Code2, CreditCard, LogOut, Moon, Sun, UserRound } from "lucide-react";
+import { ChevronDown, ChevronsUpDown, CircleHelp, CreditCard, LogOut, Moon, Sun, UserRound } from "lucide-react";
 import { signOut } from "@/app/signin/actions";
 import AvatarUser from "@/components/AvatarUser";
 import { RadioGroupTheme } from "@/components/ButtonThemeToggle";
@@ -19,7 +19,6 @@ import {
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { askToSignOut } from "@/lib/sign-out";
-import { SOURCE_URL } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 // Account menu: pill variant in the floating top header (variant="pill"), or full-width row in mobile drawer.
@@ -93,12 +92,6 @@ export default function MenuUser({ name, email, image, gravatarHash, status, has
 					<a href="/help" target="_blank" rel="noopener">
 						<CircleHelp />
 						Help
-					</a>
-				</DropdownMenuItem>
-				<DropdownMenuItem asChild>
-					<a href={SOURCE_URL} target="_blank" rel="noopener">
-						<Code2 />
-						Source code
 					</a>
 				</DropdownMenuItem>
 				<DropdownMenuSub>

@@ -34,7 +34,7 @@ export default function WritingPage() {
 				<Link href={getHelpHref("getting-started", "sidebar")}>sidebar</Link> folds down to its icons to leave the issue more room.
 			</p>
 			<p>
-				Once you have a campaign, New asks how to start: Blank, or Copy a campaign, which lists your campaigns, sent or not. The one
+				New asks how to start: Blank, Use a template, or Copy a campaign (once you have one), which lists your campaigns, sent or not. The one
 				you pick opens as a new draft with its subject, followed by (copy), its preview text, its content and its author. The campaign
 				you copied stays as it is.
 			</p>

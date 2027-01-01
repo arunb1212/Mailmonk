@@ -41,6 +41,7 @@
     "canvas-confetti": "^1.9.4",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.4.0",
+    "dodopayments": "^2.66.0",
     "jose": "^6.2.12",
     "lucide-react": "^1.52.0",
     "marked": "^18.0.14",

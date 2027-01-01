@@ -21,8 +21,8 @@ const INCLUDED = [
 
 const FAQS = [
 	{
-		q: "How does beta pricing work right now?",
-		a: "During our invite-only beta, approved accounts use MailMonk free for testing and early newsletters while we finalize automated UPI/Razorpay and Stripe credit top-ups.",
+		q: "How do MailMonk Cloud plans work?",
+		a: "Pick the monthly or yearly tier that matches your send volume and check out through Dodo Payments using cards, UPI, Apple Pay, or local wallets. You can upgrade, downgrade, or cancel anytime from Billing.",
 	},
 	{
 		q: "Do I pay for unsubscribed or bounced contacts?",
@@ -57,7 +57,10 @@ export default function PricingPage() {
 					<p className="text-sm text-muted-foreground">
 						We never gate essential deliverability tools, API access, or team roles behind expensive enterprise plans.
 					</p>
-					<div className="mt-3">
+					<div className="mt-3 flex flex-wrap gap-2.5">
+						<Button asChild className="rounded-full bg-brand text-brand-foreground hover:bg-brand-deep">
+							<Link href="/billing">Choose a MailMonk plan</Link>
+						</Button>
 						<Button asChild variant="outline" className="rounded-full">
 							<Link href="/docs">Explore API &amp; MCP docs</Link>
 						</Button>

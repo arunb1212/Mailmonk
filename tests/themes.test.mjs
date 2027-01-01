@@ -301,3 +301,14 @@ test("the dashboard's swatches paint each mode's colors, MailMonk's own being th
 	assert.equal(mailcheap.light.background, "var(--background)");
 	assert.equal(mailcheap.dark.accent, "var(--primary)");
 });
+
+test("the signature MailMonk theme preset appears first while unknown presets still fall back to Classic", () => {
+	assert.equal(THEME_PRESETS[0].id, "mailmonk");
+	assert.equal(THEME_PRESETS[0].name, "MailMonk");
+	const resolved = resolveTheme({ preset: "mailmonk" });
+	assert.equal(resolved.id, "mailmonk");
+	assert.equal(resolved.isDefault, false);
+	assert.ok(getContrast(resolved.modes.light.colors.text, resolved.modes.light.colors.background) >= 4.5);
+	assert.ok(getContrast(resolved.modes.dark.colors.text, resolved.modes.dark.colors.background) >= 4.5);
+	assert.equal(normalizeTheme({ preset: "unknown" }).preset, "mailcheap");
+});

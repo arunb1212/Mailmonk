@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
 import { FIELD_TYPE_IDS } from "../lib/contact-fields.js";
+import { ENFORCEMENT_STATES, IMMEDIATE_PAUSE_REASONS } from "../lib/enforcement-rules.js";
 import { INTERVALS, PLAN_IDS } from "../lib/plans.js";
+import { ABUSE_REVIEW_STATUSES } from "../lib/signup-caps.js";
 
 export const ACCOUNT_STATUSES = ["active", "paused"];
 export const BLOCK_SOURCES = ["admin", "rates", "campaign", "automation", "slice", "trap", "ses", "postshiba", "gmail"];
@@ -9,9 +11,12 @@ const accountSchema = new mongoose.Schema(
 	{
 		// The Better Auth user who signed up. One user per account at launch.
 		ownerId: { type: mongoose.Schema.Types.ObjectId, required: true, unique: true },
-		// Written by the Stripe webhook (lib/billing.js) and the checkout return, never from a form.
+		// Written by the billing webhook (lib/billing.js) and the checkout return, never from a form.
 		plan: { type: String, enum: PLAN_IDS },
 		interval: { type: String, enum: INTERVALS },
+		billingProvider: { type: String, enum: ["dodo", "stripe"] },
+		dodoCustomerId: { type: String },
+		dodoSubscriptionId: { type: String },
 		stripeCustomerId: { type: String },
 		stripeSubscriptionId: { type: String },
 		subscriptionStatus: { type: String },
@@ -47,6 +52,19 @@ const accountSchema = new mongoose.Schema(
 		// The last time an admin unblocked it: the bounces and complaints of the emails sent before, and Gmail's data on the
 		// days up to then, don't block it again.
 		unblockedAt: { type: Date },
+		// Fair-play enforcement ladder (lib/enforcement.js, C7): ACTIVE -> WARNED (72h) -> PAUSED -> SUSPENDED -> REINSTATED.
+		// Keeps Account.status synchronized for sending blocks while recording plain-language evidence, deadlines, and export windows.
+		enforcement: {
+			state: { type: String, enum: ENFORCEMENT_STATES, default: "active" },
+			reason: { type: String, trim: true, maxlength: 300 },
+			evidence: { type: String, trim: true, maxlength: 1000 },
+			fixSteps: { type: String, trim: true, maxlength: 1000 },
+			immediateReason: { type: String, enum: IMMEDIATE_PAUSE_REASONS },
+			deadlineAt: { type: Date },
+			exportUntil: { type: Date },
+			updatedAt: { type: Date },
+			updatedBy: { type: String, trim: true, maxlength: 320 },
+		},
 		// The account's SES tenant and configuration set, created when its plan starts (lib/email-provider/ses.js).
 		ses: {
 			tenantName: { type: String },
@@ -138,6 +156,13 @@ const accountSchema = new mongoose.Schema(
 			grantedAt: { type: Date },
 			until: { type: Date },
 			by: { type: String, trim: true },
+		},
+		// Public signup abuse review queue state (lib/signup-caps.js, C15). Defaults to "approved" for existing accounts.
+		abuseReview: {
+			status: { type: String, enum: ABUSE_REVIEW_STATUSES, default: "approved" },
+			reviewedBy: { type: String, trim: true, maxlength: 320 },
+			reviewedAt: { type: Date },
+			note: { type: String, trim: true, maxlength: 500 },
 		},
 		// Admin-managed beta metadata (manually assigned tier/label and internal ops notes).
 		planLabel: { type: String, trim: true, maxlength: 40 },

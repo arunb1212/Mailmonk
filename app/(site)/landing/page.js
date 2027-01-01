@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import {
 	ArrowRight,
+	ArrowLeftRight,
 	Bot,
 	CheckCircle2,
 	ClipboardList,
@@ -14,6 +15,7 @@ import {
 	Upload,
 	Users,
 	Workflow,
+	XCircle,
 } from "lucide-react";
 import FormWaitlist from "@/components/FormWaitlist";
 import LandingShowcase from "@/components/LandingShowcase";
@@ -220,6 +222,83 @@ export default function LandingPage() {
 					</Button>
 				</div>
 				<PriceCalculator />
+			</section>
+
+			{/* Mailchimp Exit / Fair Alternative Section (grounded in Dec 2026 customer research) */}
+			<section id="switch" className="flex flex-col gap-6 rounded-3xl bg-card p-6 shadow-border scroll-mt-20 sm:p-8 lg:p-10">
+				<div className="flex flex-wrap items-end justify-between gap-4">
+					<div className="flex flex-col gap-2">
+						<span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-xs font-semibold tracking-wider text-brand uppercase">
+							<ArrowLeftRight className="size-3.5" aria-hidden="true" />
+							Switching from Mailchimp
+						</span>
+						<h2 className="font-heading text-2xl font-bold tracking-tight text-balance sm:text-3xl">
+							Move off legacy pricing before your next surprise renewal.
+						</h2>
+						<p className="max-w-2xl text-sm leading-relaxed text-pretty text-muted-foreground sm:text-base">
+							With Mailchimp changing hands again and contact-based bills climbing fast, teams are auditing exits now. MailMonk keeps unsubscribes suppressed automatically, enforces a hard spending cap, and never locks your data behind ticket queues.
+						</p>
+					</div>
+					<Button asChild variant="outline" className="rounded-full">
+						<Link href="/help/importing-contacts">See import guide</Link>
+					</Button>
+				</div>
+
+				<div className="grid gap-4 md:grid-cols-2">
+					<div className="flex flex-col gap-3 rounded-2xl border border-border/70 bg-secondary/40 p-5">
+						<p className="font-heading text-sm font-semibold text-foreground">What pushes teams off Mailchimp &amp; legacy ESPs</p>
+						<ul className="flex flex-col gap-2.5 text-sm text-muted-foreground">
+							<li className="flex items-start gap-2.5">
+								<XCircle className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />
+								<span>Unsubscribed and dormant contacts keep inflating monthly billing tiers unless manually archived.</span>
+							</li>
+							<li className="flex items-start gap-2.5">
+								<XCircle className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />
+								<span>Automatic overage charges and corporate buyouts with no hard spending limit.</span>
+							</li>
+							<li className="flex items-start gap-2.5">
+								<XCircle className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />
+								<span>Sudden automated lockouts with restricted data exports and bot-only lower-tier support.</span>
+							</li>
+						</ul>
+					</div>
+
+					<div className="flex flex-col gap-3 rounded-2xl border border-brand/25 bg-brand/5 p-5">
+						<p className="font-heading text-sm font-semibold text-foreground">How MailMonk handles it instead</p>
+						<ul className="flex flex-col gap-2.5 text-sm text-foreground/90">
+							<li className="flex items-start gap-2.5">
+								<CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+								<span><strong>Pay only per email accepted:</strong> unsubscribed contacts stay free and are never billed.</span>
+							</li>
+							<li className="flex items-start gap-2.5">
+								<CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+								<span><strong>Fair-play enforcement:</strong> plain-language warnings, guaranteed CSV export, and human appeals.</span>
+							</li>
+							<li className="flex items-start gap-2.5">
+								<CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+								<span><strong>Safe migration built in:</strong> Mailchimp CSV mapping, suppression transfer, HTML blocks, and staggered warm-up.</span>
+							</li>
+						</ul>
+					</div>
+				</div>
+
+				<div className="flex flex-wrap items-center gap-3">
+					<Button asChild className="rounded-full">
+						<a href="#waitlist">
+							Reserve a migration slot
+							<ArrowRight className="size-4" aria-hidden="true" />
+						</a>
+					</Button>
+					<Button asChild variant="ghost" className="rounded-full text-muted-foreground">
+						<Link href="/compare/mailchimp">Mailchimp vs MailMonk</Link>
+					</Button>
+					<Button asChild variant="ghost" className="rounded-full text-muted-foreground">
+						<Link href="/compare/kit">Kit vs MailMonk</Link>
+					</Button>
+					<Button asChild variant="ghost" className="rounded-full text-muted-foreground">
+						<Link href="/appeal">Read our fair-play appeal process</Link>
+					</Button>
+				</div>
 			</section>
 
 			{/* Clear 4-Step Overview for First-Time Visitors */}
